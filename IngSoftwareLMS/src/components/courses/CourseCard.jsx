@@ -16,7 +16,8 @@ export function CourseCard({
 
   const isCompleted = course.status === 'completed'
   const isPending = course.status === 'pending'
-  const hasProgress = Number.isInteger(course.progress)
+  const isInProgress = course.status === 'progress'
+  const hasProgress = Number.isFinite(course.progress)
 
   useEffect(() => {
     function handleClickOutside(e) {
@@ -30,10 +31,28 @@ export function CourseCard({
 
   // Estado descriptivo explícito (WCAG: no depender sólo del color)
   const statusInfo = isCompleted
-    ? { label: 'Completado', variant: 'success', borderAccent: 'border-l-[#16856a]' }
+    ? {
+        label: course.enrollmentStatus || 'Finalizado',
+        variant: 'success',
+        borderAccent: 'border-l-[#16856a]',
+      }
     : isPending
-    ? { label: 'Requiere atención', variant: 'warning', borderAccent: 'border-l-[#b7791f]' }
-    : { label: 'En curso', variant: 'primary', borderAccent: 'border-l-[#075477]' }
+      ? {
+          label: course.enrollmentStatus || 'Pendiente',
+          variant: 'warning',
+          borderAccent: 'border-l-[#b7791f]',
+        }
+      : isInProgress
+        ? {
+          label: course.enrollmentStatus || 'En curso',
+          variant: 'primary',
+          borderAccent: 'border-l-[#075477]',
+        }
+        : {
+            label: course.enrollmentStatus || 'Estado no informado',
+            variant: 'neutral',
+            borderAccent: 'border-l-[#64748b]',
+          }
 
   // Acción principal unificada (40-44px, primario)
   const isActionCompleted = isCompleted
@@ -48,7 +67,7 @@ export function CourseCard({
           <div className="flex items-center gap-2">
             <span className="font-mono text-xs font-bold text-[#075477]">
               {course.code}
-              {course.section ? ` · Sec. ${course.section}` : ''}
+              {course.section != null ? ` · Sec. ${course.section}` : ''}
             </span>
 
             <Badge size="sm" variant={statusInfo.variant}>
@@ -149,16 +168,20 @@ export function CourseCard({
 
         {/* 3. Docente o modalidad */}
         <p className="mt-1 text-xs text-[#64748b] truncate">
-          {course.teacher} {course.badge ? `· ${course.badge}` : ''}
+          {course.teacher || 'Docente no informado por la API'}
         </p>
 
         {/* 4. Progreso del Curso y Porcentaje (85%) */}
         <div className="mt-4">
-          <ProgressBar
-            label="Progreso del curso"
-            showLabel={true}
-            value={hasProgress ? course.progress : 0}
-          />
+          {hasProgress ? (
+            <ProgressBar
+              label="Progreso del curso"
+              showLabel={true}
+              value={course.progress}
+            />
+          ) : (
+            <p className="text-xs text-[#64748b]">Progreso no informado por la API.</p>
+          )}
         </div>
 
         {/* 5. Próxima Actividad */}
@@ -167,9 +190,11 @@ export function CourseCard({
             <div className="flex items-center justify-between">
               <span className="font-semibold text-[#16856a] flex items-center gap-1">
                 <span className="material-symbols-outlined text-sm">verified</span>
-                Asignatura Acreditada
+                {course.enrollmentStatus || 'Inscripción finalizada'}
               </span>
-              <span className="font-extrabold text-[#172033]">Nota: {course.finalGrade || '6.4'}</span>
+              {course.finalGrade != null && (
+                <span className="font-extrabold text-[#172033]">Nota: {course.finalGrade}</span>
+              )}
             </div>
           ) : course.taskTitle ? (
             <div>
@@ -184,7 +209,7 @@ export function CourseCard({
           ) : (
             <p className="text-[#64748b] text-xs italic flex items-center gap-1">
               <span className="material-symbols-outlined text-xs">done_all</span>
-              Sin actividades pendientes para esta semana
+              La API disponible no ofrece información de actividades para esta asignatura.
             </p>
           )}
         </div>

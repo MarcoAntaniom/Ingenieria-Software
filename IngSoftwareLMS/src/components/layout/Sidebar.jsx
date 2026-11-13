@@ -6,7 +6,6 @@ export function Sidebar({
   setMenuOpen,
   isCollapsed = false,
   onToggleCollapse,
-  pendingCount = 0,
 }) {
   // Navegación contextual adaptada según el Rol del usuario
   let navItems = []
@@ -18,8 +17,7 @@ export function Sidebar({
         id: 'teacher-grading',
         label: 'Calificación y Entregas',
         icon: 'rate_review',
-        badge: 3,
-        badgeColor: 'bg-[#C53030] text-white',
+        badge: null,
       },
       { id: 'teacher-gradebook', label: 'Libro de Notas y Actas', icon: 'menu_book', badge: null },
       { id: 'teacher-contents', label: 'Gestión Contenidos', icon: 'folder_open', badge: null },
@@ -47,8 +45,7 @@ export function Sidebar({
         id: 'tasks',
         label: 'Evaluaciones',
         icon: 'assignment_turned_in',
-        badge: pendingCount > 0 ? pendingCount : null,
-        badgeColor: 'bg-[#C53030] text-white',
+        badge: null,
       },
       { id: 'expediente', label: 'Expediente Académico', icon: 'history_edu', badge: null },
       { id: 'calendar', label: 'Calendario', icon: 'calendar_month', badge: null },

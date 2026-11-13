@@ -1,11 +1,13 @@
 import { useState, useRef, useEffect } from 'react'
 
 export function Header({
+  academicPeriod,
   displayName,
   activeRole,
   userRole,
   setActiveRole,
   notifications = [],
+  notificationsAvailable = false,
   onMarkNotificationsRead,
   menuOpen,
   setMenuOpen,
@@ -92,10 +94,12 @@ export function Header({
         </button>
 
         {/* Indicador discreto del semestre activo */}
-        <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-semibold text-[#4B5563]">
-          <span className="size-2 rounded-full bg-[#16856A]" />
-          Semestre Otoño 2026
-        </span>
+        {academicPeriod && (
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-semibold text-[#4B5563]">
+            <span className="size-2 rounded-full bg-[#16856A]" />
+            {academicPeriod}
+          </span>
+        )}
       </div>
 
       {/* Derecha: Notificaciones y Perfil */}
@@ -209,7 +213,9 @@ export function Header({
                   })
                 ) : (
                   <p className="py-6 text-center text-xs text-[#64748b]">
-                    No tienes notificaciones en esta categoría.
+                    {notificationsAvailable
+                      ? 'No tienes notificaciones en esta categoría.'
+                      : 'La API disponible no ofrece un endpoint de notificaciones.'}
                   </p>
                 )}
               </div>
@@ -252,7 +258,7 @@ export function Header({
                   <p className="truncate text-xs font-bold text-[#1F2937]">{displayName}</p>
                   <span className="inline-flex items-center gap-1 text-[10px] text-[#16856A] font-bold">
                     <span className="material-symbols-outlined text-xs">verified</span>
-                    Cuenta Verificada
+                    Sesión autenticada
                   </span>
                 </div>
               </div>

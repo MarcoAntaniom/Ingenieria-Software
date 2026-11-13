@@ -1,14 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/auth-context'
-import api from '../services/api'
-import {
-  INITIAL_COURSES,
-  CALENDAR_EVENTS,
-  CRITICAL_ALERTS,
-  NOTIFICATIONS as INITIAL_NOTIFICATIONS,
-  ANNOUNCEMENTS,
-} from '../data/mockData'
+import { getCollection } from '../services/resources'
 import { useDebounce } from '../hooks/useDebounce'
 import { Header } from './layout/Header'
 import { Sidebar } from './layout/Sidebar'
@@ -20,7 +13,6 @@ import { SettingsView } from './SettingsView'
 import { AcademicRecordView } from './student/AcademicRecordView'
 import { TeacherDashboardView } from './teacher/TeacherDashboardView'
 import { AdminDashboardView } from './admin/AdminDashboardView'
-import { QuickResolutionModal } from './QuickResolutionModal'
 import { DidacticMaterialModal } from './DidacticMaterialModal'
 import { InteractionModal } from './InteractionModal'
 import { SyllabusModal } from './SyllabusModal'
@@ -31,14 +23,12 @@ import { Drawer } from './ui/Drawer'
 const TABS = [
   { id: 'all', label: 'Todas' },
   { id: 'progress', label: 'En curso' },
-  { id: 'pending', label: 'Con pendientes' },
-  { id: 'completed', label: 'Completadas' },
+  { id: 'pending', label: 'Pendientes de inscripción' },
+  { id: 'completed', label: 'Finalizadas' },
 ]
 
 const SORT_OPTIONS = [
   { id: 'recent', label: 'Más recientes' },
-  { id: 'urgency', label: 'Próxima entrega' },
-  { id: 'progress', label: 'Mayor progreso' },
   { id: 'name', label: 'Nombre de la asignatura' },
 ]
 
@@ -104,7 +94,7 @@ function normalize(value = '') {
 }
 
 function matchesTab(course, tab) {
-  if (tab === 'progress') return course.status === 'progress' || course.status === 'pending'
+  if (tab === 'progress') return course.status === 'progress'
   if (tab === 'pending') return course.status === 'pending'
   if (tab === 'completed') return course.status === 'completed'
   return true
@@ -118,18 +108,19 @@ export function Dashboard() {
   // Sincronización de filtros y búsqueda con URL Search Params
   const activeView = searchParams.get('vista') || 'overview'
   const activeTab = searchParams.get('estado') || 'all'
-  const sortParam = searchParams.get('orden') || 'urgency'
+  const sortParam = searchParams.get('orden') || 'recent'
   const queryParam = searchParams.get('q') || ''
 
   const [searchInput, setSearchInput] = useState(queryParam)
   const debouncedSearch = useDebounce(searchInput, 200)
 
   // Estados de datos
-  const [courses, setCourses] = useState(INITIAL_COURSES)
-  const [isLoading, setIsLoading] = useState(false)
+  const [courses, setCourses] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [coursesError, setCoursesError] = useState('')
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS)
+  const notifications = []
   // Sincronización y consistencia de Rol basado en sesión (RBAC)
   const userRole = useMemo(() => getCanonicalRole(user), [user])
   const [activeRole, setActiveRole] = useState(userRole)
@@ -157,7 +148,6 @@ export function Dashboard() {
   }, [activeView, activeRole])
 
   // Modales
-  const [quickResolutionOpen, setQuickResolutionOpen] = useState(false)
   const [activeModalCourse, setActiveModalCourse] = useState(null)
   const [classroomModalCourse, setClassroomModalCourse] = useState(null)
   const [materialModalOpen, setMaterialModalOpen] = useState(false)
@@ -178,77 +168,72 @@ export function Dashboard() {
     })
   }, [debouncedSearch, setSearchParams])
 
-  // Carga tolerante desde API
   useEffect(() => {
     let active = true
+    if (userRole !== 'Estudiante') {
+      setCourses([])
+      setCoursesError('')
+      setIsLoading(false)
+      return () => {
+        active = false
+      }
+    }
 
-    api
-      .get('academico/inscripciones/')
-      .then(({ data }) => {
-        const rows =
-          data?.datos ??
-          data?.results ??
-          (Array.isArray(data) ? data : null)
-        if (Array.isArray(rows) && rows.length > 0 && active) {
-          setCourses((prev) =>
-            rows.map((row, index) => {
-              const code =
-                row.code ||
-                row.seccion?.asignatura?.codigo ||
-                row.codigo_asignatura ||
-                `INF-${300 + index}`
-              const title =
-                row.title ||
-                row.seccion?.asignatura?.nombre ||
-                row.asignatura_nombre ||
-                `Asignatura ${code}`
-              const existing = prev.find((c) => c.code === code) || {}
+    setIsLoading(true)
+    setCoursesError('')
+
+    getCollection('academico/inscripciones/')
+      .then((rows) => {
+        if (!active) return
+        setCourses(
+          rows
+            .filter((row) => row.seccion?.asignatura?.codigo && row.seccion?.asignatura?.nombre)
+            .map((row) => {
+              const enrollmentStatus = row.estado?.codigo || ''
+              const normalizedStatus = enrollmentStatus.toUpperCase()
+              const status = ['APROBADO', 'REPROBADO', 'ANULADO', 'RETIRADO'].includes(
+                normalizedStatus,
+              )
+                ? 'completed'
+                : normalizedStatus === 'PENDIENTE'
+                  ? 'pending'
+                  : normalizedStatus === 'EN_CURSO'
+                    ? 'progress'
+                    : 'unknown'
 
               return {
-                ...existing,
-                id: row.id || index + 1,
-                code,
-                section: row.section || row.seccion?.numero_seccion || 1,
-                title,
-                teacher: row.teacher || existing.teacher || 'Docente Titular',
-                period:
-                  row.period ||
-                  row.seccion?.periodo_academico?.codigo ||
-                  row.periodo ||
-                  existing.period ||
-                  'Semestre Otoño 2026',
-                status: row.status || existing.status || 'progress',
-                badge: row.badge || existing.badge || 'Trabajo colaborativo',
-                progress:
-                  row.progress !== undefined
-                    ? row.progress
-                    : existing.progress || 60,
-                taskTitle: row.taskTitle !== undefined ? row.taskTitle : existing.taskTitle,
-                taskDate: row.taskDate !== undefined ? row.taskDate : existing.taskDate,
-                taskType: row.taskType || existing.taskType,
-                taskDescription: row.taskDescription || existing.taskDescription,
-                taskGuidelines: row.taskGuidelines || existing.taskGuidelines,
-                acredited: row.acredited || existing.acredited,
-                actaClosed: row.actaClosed || existing.actaClosed,
-                finalGrade: row.finalGrade || existing.finalGrade,
-                materials: existing.materials || INITIAL_COURSES[0].materials,
-                forums: existing.forums || INITIAL_COURSES[0].forums,
-                syllabus: existing.syllabus || INITIAL_COURSES[0].syllabus,
+                id: row.id,
+                code: row.seccion.asignatura.codigo,
+                section: row.seccion.numero_seccion,
+                title: row.seccion.asignatura.nombre,
+                teacher: null,
+                period: row.seccion.periodo_academico?.codigo || null,
+                createdAt: row.creado_en,
+                status,
+                enrollmentStatus,
+                materials: [],
+                forums: [],
+                syllabus: { units: [], grading: null, requisite: null },
               }
             }),
-          )
-        }
+        )
       })
       .catch((error) => {
         if (active) {
-          console.error('No se pudieron cargar las inscripciones.', error)
+          setCoursesError(
+            error.response?.data?.detail ||
+              'No se pudieron cargar las inscripciones desde la API.',
+          )
         }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
       })
 
     return () => {
       active = false
     }
-  }, [])
+  }, [userRole])
 
   // Modificadores de URL para navegación limpia
   function updateParam(key, value) {
@@ -288,7 +273,7 @@ export function Dashboard() {
     return courses
       .filter((course) => {
         const matchesQuery = normalize(
-          `${course.title} ${course.teacher} ${course.code} ${course.badge}`,
+          `${course.title} ${course.teacher || ''} ${course.code}`,
         ).includes(norm)
 
         if (activeView === 'courses') {
@@ -302,39 +287,29 @@ export function Dashboard() {
         if (a.isPinned && !b.isPinned) return -1
         if (!a.isPinned && b.isPinned) return 1
 
-        if (sortParam === 'urgency') {
-          const aUrg = a.taskUrgent ? 1 : 0
-          const bUrg = b.taskUrgent ? 1 : 0
-          if (aUrg !== bUrg) return bUrg - aUrg
-        }
-
-        if (sortParam === 'progress') {
-          return (b.progress || 0) - (a.progress || 0)
-        }
-
         if (sortParam === 'name') {
           return a.title.localeCompare(b.title, 'es')
         }
 
-        // 'recent' o por defecto
-        return b.id - a.id
+        return new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
       })
   }, [activeTab, activeView, courses, debouncedSearch, sortParam])
 
   // Métricas principales del estudiante
   const pendingCount = courses.filter((c) => c.status === 'pending').length
-  const activeCount = courses.filter((c) => c.status !== 'completed').length
-  const completedCount = courses.filter((c) => c.status === 'completed').length
+  const activeCount = courses.filter((c) => c.status === 'progress').length
   const activeFiltersCount =
     (activeTab !== 'all' ? 1 : 0) +
-    (sortParam !== 'urgency' ? 1 : 0) +
+    (sortParam !== 'recent' ? 1 : 0) +
     (debouncedSearch.trim() ? 1 : 0)
 
   const displayName =
     [user?.nombres, user?.apellidos].filter(Boolean).join(' ') ||
     user?.first_name ||
     user?.nombre ||
-    'Esteban Morales'
+    user?.correo_institucional ||
+    ''
+  const activePeriod = courses.find((course) => course.period)?.period
 
   async function handleLogout() {
     try {
@@ -396,14 +371,12 @@ export function Dashboard() {
     <div className="min-h-screen bg-[#F5F7FA] font-sans text-xs sm:text-sm text-[#1F2937] antialiased">
       {/* Encabezado Superior Global con RBAC */}
       <Header
+        academicPeriod={activePeriod}
         activeRole={activeRole}
         displayName={displayName}
         menuOpen={menuOpen}
         notifications={notifications}
         onLogout={handleLogout}
-        onMarkNotificationsRead={() =>
-          setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
-        }
         onNavigate={handleViewChange}
         setActiveRole={handleRoleChange}
         setMenuOpen={setMenuOpen}
@@ -418,7 +391,6 @@ export function Dashboard() {
         menuOpen={menuOpen}
         onNavigate={handleViewChange}
         onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
-        pendingCount={pendingCount}
         setMenuOpen={setMenuOpen}
       />
 
@@ -453,7 +425,7 @@ export function Dashboard() {
           )}
           {/* Vista Global: Ajustes del Sistema */}
           {activeView === 'settings' && (
-            <SettingsView activeRole={activeRole} displayName={displayName} />
+            <SettingsView activeRole={activeRole} user={user} />
           )}
 
           {/* Vista Especializada: Rol Docente */}
@@ -461,15 +433,13 @@ export function Dashboard() {
             <TeacherDashboardView
               activeSubView={activeView}
               onNavigate={handleViewChange}
+              user={user}
             />
           )}
 
           {/* Vista Especializada: Rol Administrador */}
           {activeRole === 'Administrador' && activeView !== 'settings' && (
-            <AdminDashboardView
-              activeSubView={activeView}
-              onNavigate={handleViewChange}
-            />
+            <AdminDashboardView activeSubView={activeView} onNavigate={handleViewChange} />
           )}
 
           {/* Vistas Especializadas: Rol Estudiante */}
@@ -486,27 +456,10 @@ export function Dashboard() {
                       </h1>
                       {/* Resumen útil que ofrece contexto inmediato */}
                       <p className="mt-1 text-xs sm:text-sm text-[#4B5563]">
-                        Tienes <strong className="text-[#0B4F6C]">{activeCount} clases activas</strong> y{' '}
-                        <strong className="text-[#C53030]">{pendingCount} actividades pendientes</strong>.
+                        Tienes <strong className="text-[#0B4F6C]">{activeCount} inscripciones no finalizadas</strong> y{' '}
+                        <strong className="text-[#C53030]">{pendingCount} pendientes de inscripción</strong>.
                       </p>
                     </div>
-
-                    {/* Acción 'Revisar pendientes' */}
-                    {pendingCount > 0 && (
-                      <button
-                        className="inline-flex items-center gap-2 self-start sm:self-center rounded-xl bg-[#0B4F6C] px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#083C53] transition active:scale-95"
-                        onClick={() => setQuickResolutionOpen(true)}
-                        type="button"
-                      >
-                        <span aria-hidden="true" className="material-symbols-outlined text-base">
-                          assignment_late
-                        </span>
-                        <span>Revisar pendientes</span>
-                        <span className="grid size-5 place-items-center rounded-full bg-[#C53030] text-[10px] font-bold text-white">
-                          {pendingCount}
-                        </span>
-                      </button>
-                    )}
                   </div>
 
                   {/* 2. Herramientas de Consulta: Filtros y Búsqueda */}
@@ -622,7 +575,11 @@ export function Dashboard() {
                   </div>
 
                   {/* 3. Lista de Asignaturas */}
-                  {isLoading ? (
+                  {coursesError ? (
+                    <div className="rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-5 text-sm text-[#991B1B]" role="alert">
+                      {coursesError}
+                    </div>
+                  ) : isLoading ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                       <SkeletonCard />
                       <SkeletonCard />
@@ -658,19 +615,12 @@ export function Dashboard() {
                       <h2 className="text-base font-bold text-[#1F2937]">
                         Avisos Académicos
                       </h2>
-                      <span className="text-xs text-[#64748B]">Semestre en curso</span>
+                      <span className="text-xs text-[#64748B]">{activePeriod || 'Período no informado'}</span>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {ANNOUNCEMENTS.map((a) => (
-                        <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs" key={a.id}>
-                          <div className="flex items-center justify-between text-[#64748B] mb-1">
-                            <span className="font-bold text-[#0B4F6C]">{a.category}</span>
-                            <span>{a.date}</span>
-                          </div>
-                          <h3 className="font-bold text-[#1F2937] text-xs sm:text-sm">{a.title}</h3>
-                          <p className="text-[#4B5563] mt-1 line-clamp-2 leading-relaxed">{a.content}</p>
-                        </div>
-                      ))}
+                      <p className="col-span-full rounded-xl border border-dashed border-[#CBD5E1] p-4 text-xs text-[#64748B]">
+                        La API disponible no ofrece un endpoint de avisos académicos.
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -679,7 +629,7 @@ export function Dashboard() {
               {/* Vista: Calendario */}
               {activeView === 'calendar' && (
                 <CalendarView
-                  events={CALENDAR_EVENTS}
+                  events={[]}
                   onNavigateToCourse={() => handleViewChange('courses')}
                   onNavigateToTasks={() => handleViewChange('tasks')}
                 />
@@ -693,10 +643,20 @@ export function Dashboard() {
                       Clases Inscritas
                     </h1>
                     <p className="text-xs sm:text-sm text-[#4B5563] mt-1">
-                      Listado oficial de asignaturas vigentes durante el Semestre Otoño 2026.
+                      Asignaturas y estados de inscripción recibidos desde la API académica.
                     </p>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                  {coursesError ? (
+                    <div className="rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-5 text-sm text-[#991B1B]" role="alert">
+                      {coursesError}
+                    </div>
+                  ) : isLoading ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                      <SkeletonCard />
+                      <SkeletonCard />
+                    </div>
+                  ) : courses.filter((course) => course.status !== 'completed').length ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                     {courses
                       .filter((c) => c.status !== 'completed')
                       .map((course) => (
@@ -711,7 +671,13 @@ export function Dashboard() {
                           onViewRecord={handleViewRecord}
                         />
                       ))}
-                  </div>
+                    </div>
+                  ) : (
+                    <EmptyState
+                      description="La API no devolvió asignaturas vigentes para esta cuenta."
+                      title="No hay clases inscritas"
+                    />
+                  )}
                 </div>
               )}
 
@@ -722,7 +688,11 @@ export function Dashboard() {
 
               {/* Vista: Expediente Académico del Estudiante */}
               {activeView === 'expediente' && (
-                <AcademicRecordView onBackToDashboard={() => handleViewChange('overview')} />
+                <AcademicRecordView
+                  courses={courses}
+                  user={user}
+                  onBackToDashboard={() => handleViewChange('overview')}
+                />
               )}
 
               {/* Vista: Cursos Archivados */}
@@ -744,27 +714,6 @@ export function Dashboard() {
       </main>
 
       {/* Modales */}
-      <QuickResolutionModal
-        criticalAlerts={CRITICAL_ALERTS}
-        isOpen={quickResolutionOpen}
-        onClose={() => setQuickResolutionOpen(false)}
-        onResolve={(alertItem) => {
-          setCourses((prev) =>
-            prev.map((c) =>
-              c.code === alertItem.courseCode
-                ? {
-                    ...c,
-                    status: 'progress',
-                    taskTitle: 'Entrega completada',
-                    taskUrgent: false,
-                    progress: Math.min(100, (c.progress || 50) + 15),
-                  }
-                : c,
-            ),
-          )
-        }}
-      />
-
       {/* Modal Interactivo de Aula Virtual (Conexión funcional del botón Ver Clase) */}
       {classroomModalCourse && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in duration-150">
@@ -780,37 +729,20 @@ export function Dashboard() {
 
             <div className="border-b border-[#E2E8F0] pb-3">
               <span className="font-mono text-xs font-bold text-[#0B4F6C]">
-                {classroomModalCourse.code} · Sec. {classroomModalCourse.section || 1}
+                {classroomModalCourse.code} · Sec. {classroomModalCourse.section ?? '—'}
               </span>
               <h3 className="text-lg font-extrabold text-[#1F2937] mt-0.5">
                 {classroomModalCourse.title}
               </h3>
               <p className="text-xs text-[#64748B] mt-0.5">
-                Docente: {classroomModalCourse.teacher} · Semestre Otoño 2026
+                {classroomModalCourse.teacher && `Docente: ${classroomModalCourse.teacher} · `}
+                {classroomModalCourse.period || ''}
               </p>
             </div>
 
             <div className="my-4 space-y-3">
-              <div className="rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] p-3 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#0369A1] flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-base">videocam</span>
-                    Sesión Sincrónica Activa
-                  </span>
-                  <span className="rounded-full bg-[#16856A] px-2 py-0.5 text-[10px] font-bold text-white">
-                    En Línea
-                  </span>
-                </div>
-                <p className="text-[11px] text-[#0284C7] mt-1">
-                  Sala de clase en vivo habilitada para la sección.
-                </p>
-                <div className="mt-2.5 flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B4F6C] px-3 py-1.5 text-xs font-bold text-white shadow-xs">
-                    <span className="material-symbols-outlined text-sm">meeting_room</span>
-                    Aula Virtual Conectada
-                  </span>
-                  <span className="text-[10px] text-[#64748B]">Acceso institucional verificado</span>
-                </div>
+              <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-3 text-xs text-[#64748B]">
+                El backend actual no ofrece una ruta para consultar sesiones o enlaces de aula.
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-xs">
@@ -845,20 +777,6 @@ export function Dashboard() {
                 </button>
               </div>
 
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#1F2937]">Progreso en la Asignatura</span>
-                  <span className="font-mono font-bold text-[#0B4F6C]">
-                    {classroomModalCourse.progress || 0}%
-                  </span>
-                </div>
-                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-                  <div
-                    className="h-full bg-[#0B4F6C] transition-all"
-                    style={{ width: `${classroomModalCourse.progress || 0}%` }}
-                  />
-                </div>
-              </div>
             </div>
 
             <div className="flex justify-end gap-2 border-t border-[#E2E8F0] pt-3">

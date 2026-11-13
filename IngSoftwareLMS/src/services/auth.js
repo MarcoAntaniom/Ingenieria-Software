@@ -2,8 +2,6 @@ import axios from 'axios'
 import api from './api'
 import {
   clearSession,
-  getAccessToken,
-  getRefreshToken,
   saveSession,
 } from './session'
 
@@ -70,77 +68,6 @@ export async function loginWithCredentials(email, password) {
     saveSession({ access: access, refresh: refresh, user: returnedUser })
     return returnedUser
   } catch (error) {
-    if (axios.isAxiosError(error) && !error.response) {
-      // Fallback a sesión local para evaluación / demo offline cuando el backend no esté activo en puerto 8000
-      const DEMO_ACCOUNTS = [
-        {
-          email: 'estudiante@universidad.cl',
-          passwords: ['estudiante123', 'estudiante'],
-          user: {
-            id: 1,
-            rut: '20.123.456-7',
-            nombres: 'Esteban',
-            apellidos: 'Morales Sepúlveda',
-            correo_institucional: 'estudiante@universidad.cl',
-            rol: { id: 3, codigo: 'ESTUDIANTE', nombre: 'Estudiante' },
-            activo: true,
-          },
-        },
-        {
-          email: 'm.hernandez@universidad.cl',
-          passwords: ['docente123', 'docente'],
-          user: {
-            id: 2,
-            rut: '12.345.678-9',
-            nombres: 'Marcelo',
-            apellidos: 'Hernández Tapia',
-            correo_institucional: 'm.hernandez@universidad.cl',
-            rol: { id: 2, codigo: 'DOCENTE', nombre: 'Docente' },
-            activo: true,
-          },
-        },
-        {
-          email: 'admin@universidad.cl',
-          passwords: ['admin123', 'admin'],
-          user: {
-            id: 3,
-            rut: '11.222.333-4',
-            nombres: 'Claudia',
-            apellidos: 'Navarro Gómez',
-            correo_institucional: 'admin@universidad.cl',
-            rol: { id: 1, codigo: 'ADMINISTRADOR', nombre: 'Administrador' },
-            activo: true,
-          },
-        },
-      ]
-
-      const matchedAccount = DEMO_ACCOUNTS.find(
-        (acc) =>
-          acc.email === sanitizedEmail ||
-          (!sanitizedEmail.includes('admin') &&
-            acc.email.includes('docente') &&
-            sanitizedEmail.includes('docente')) ||
-          (acc.email.includes('admin') && sanitizedEmail.includes('admin')),
-      )
-
-      if (matchedAccount && matchedAccount.passwords.includes(sanitizedPassword)) {
-        saveSession({
-          access: 'local-demo-access-token',
-          refresh: 'local-demo-refresh-token',
-          user: matchedAccount.user,
-        })
-        return matchedAccount.user
-      }
-
-      // En modo demo offline también se rechazan credenciales inválidas para preservar la seguridad
-      clearSession()
-      const credError = new Error(
-        'Credenciales incorrectas. Verifique su correo institucional y contraseña.',
-      )
-      credError.status = 401
-      throw credError
-    }
-
     clearSession()
 
     if (error instanceof Error && !axios.isAxiosError(error)) {
@@ -185,15 +112,6 @@ export async function loginWithCredentials(email, password) {
 }
 
 export function logout() {
-  const refresh = getRefreshToken()
-  const access = getAccessToken()
-  if (!refresh || !access || refresh === 'local-demo-refresh-token') {
-    clearSession()
-    return Promise.resolve()
-  }
-
-  return api
-    .post('usuarios/logout/', { refresh })
-    .catch(() => {})
-    .finally(() => clearSession())
+  clearSession()
+  return Promise.resolve()
 }

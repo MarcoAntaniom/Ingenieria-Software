@@ -36,10 +36,7 @@ export function LoginForm() {
   } = useForm({
     resolver: zodResolver(loginSchema),
     mode: 'onBlur',
-    defaultValues: {
-      email: 'estudiante@universidad.cl',
-      password: 'estudiante123',
-    },
+    defaultValues: { email: '', password: '' },
   })
 
   function handleFieldChange() {
@@ -101,12 +98,6 @@ export function LoginForm() {
 
       setAuthError({ title, message })
     }
-  }
-
-  function handleFillCredentials(testEmail, testPass) {
-    setValue('email', testEmail, { shouldValidate: true })
-    setValue('password', testPass, { shouldValidate: true })
-    setAuthError(null)
   }
 
   return (
@@ -322,14 +313,8 @@ export function LoginForm() {
                 Mesa de Ayuda y Soporte Institucional
               </p>
               <p className="text-[#0369A1] leading-relaxed">
-                Para recuperar tu contraseña o solicitar soporte con tu cuenta, escribe indicando tu RUT y carrera a{' '}
-                <a
-                  className="font-semibold underline hover:text-[#0B4F6C]"
-                  href="mailto:soporte@universidad.cl"
-                >
-                  soporte@universidad.cl
-                </a>{' '}
-                o llama al anexo institucional <strong>8000</strong>.
+                Para recuperar tu contraseña o solicitar soporte con tu cuenta, comunícate con
+                soporte de TI por los canales institucionales.
               </p>
             </div>
             <button
@@ -346,49 +331,6 @@ export function LoginForm() {
         </div>
       )}
 
-      {/* Cuentas de Demostración para Evaluación Rápida */}
-      <div className="mt-3.5 pt-3 border-t border-[#F1F5F9]">
-        <details className="group">
-          <summary className="flex items-center justify-center gap-1.5 cursor-pointer text-[11px] font-medium text-[#64748B] hover:text-[#0B4F6C] transition-colors select-none py-1">
-            <span aria-hidden="true" className="material-symbols-outlined text-xs group-open:rotate-180 transition-transform">
-              tune
-            </span>
-            <span>Cuentas de demostración (evaluación rápida)</span>
-          </summary>
-          <div className="mt-2 flex flex-wrap justify-center gap-1.5">
-            <button
-              className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-[11px] font-medium text-[#475569] hover:border-[#0B4F6C] hover:text-[#0B4F6C] transition disabled:opacity-50"
-              disabled={isSubmitting}
-              onClick={() =>
-                handleFillCredentials('estudiante@universidad.cl', 'estudiante123')
-              }
-              type="button"
-            >
-              Estudiante
-            </button>
-            <button
-              className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-[11px] font-medium text-[#475569] hover:border-[#0B4F6C] hover:text-[#0B4F6C] transition disabled:opacity-50"
-              disabled={isSubmitting}
-              onClick={() =>
-                handleFillCredentials('m.hernandez@universidad.cl', 'docente123')
-              }
-              type="button"
-            >
-              Docente
-            </button>
-            <button
-              className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-[11px] font-medium text-[#475569] hover:border-[#0B4F6C] hover:text-[#0B4F6C] transition disabled:opacity-50"
-              disabled={isSubmitting}
-              onClick={() =>
-                handleFillCredentials('admin@universidad.cl', 'admin123')
-              }
-              type="button"
-            >
-              Administrador
-            </button>
-          </div>
-        </details>
-      </div>
     </div>
   )
 }

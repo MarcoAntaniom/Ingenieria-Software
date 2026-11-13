@@ -141,14 +141,14 @@ export function CalendarView({
           <div className="flex items-center gap-2 text-[#075477]">
             <span className="material-symbols-outlined text-lg">calendar_month</span>
             <span className="text-[11px] font-bold uppercase tracking-wider">
-              Agenda y Cronograma Oficial
+              Calendario académico
             </span>
           </div>
           <h1 className="mt-1 text-2xl sm:text-[26px] font-extrabold text-[#172033] tracking-tight">
-            Calendario Académico Integrado
+            Calendario académico
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-[#64748b]">
-            Monitorea cronológicamente tus clases, hitos de proyecto, evaluaciones y fechas límite del periodo.
+            Eventos y fechas disponibles para la cuenta autenticada.
           </p>
         </div>
 
@@ -323,7 +323,7 @@ export function CalendarView({
             <div className="rounded-[14px] border border-[#dbe3ec] bg-white p-8 text-center">
               <span className="material-symbols-outlined text-3xl text-[#64748b]">event_busy</span>
               <p className="mt-2 text-sm font-bold text-[#172033]">
-                No hay eventos para el filtro seleccionado
+                No hay eventos disponibles desde la API para el filtro seleccionado.
               </p>
               <button
                 className="mt-3 text-xs font-bold text-[#075477] hover:underline"
