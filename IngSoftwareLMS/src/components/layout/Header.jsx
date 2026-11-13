@@ -3,11 +3,13 @@ import { useTheme } from '../../contexts/ThemeContext'
 import { useLanguage, LANGUAGES } from '../../contexts/LanguageContext'
 
 export function Header({
+  academicPeriod,
   displayName,
   activeRole,
   userRole,
   setActiveRole,
   notifications = [],
+  notificationsAvailable = false,
   onMarkNotificationsRead,
   menuOpen,
   setMenuOpen,
@@ -125,11 +127,13 @@ export function Header({
           </div>
         </button>
 
-        {/* Badge Semestre Contextual: Neutro/Azul suave, h: 28px, rounded-full */}
-        <span className="hidden sm:inline-flex items-center gap-1.5 h-7 rounded-full border border-[#BAE6FD] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] bg-[#EFF8FB] dark:bg-[#16243A] [data-theme=contrast]_&:bg-[#0D0D0D] px-3 text-xs font-semibold text-[#0B5575] dark:text-[#BAE6FD] [data-theme=contrast]_&:text-[#66D9FF]">
-          <span className="size-2 rounded-full bg-[#067647] dark:bg-[#2DD4BF] [data-theme=contrast]_&:bg-[#00F084]" />
-          {t('header.semester')}
-        </span>
+        {/* Indicador discreto del semestre activo (dato real de la API) */}
+        {academicPeriod && (
+          <span className="hidden sm:inline-flex items-center gap-1.5 h-7 rounded-full border border-[#BAE6FD] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] bg-[#EFF8FB] dark:bg-[#16243A] [data-theme=contrast]_&:bg-[#0D0D0D] px-3 text-xs font-semibold text-[#0B5575] dark:text-[#BAE6FD] [data-theme=contrast]_&:text-[#66D9FF]">
+            <span className="size-2 rounded-full bg-[#067647] dark:bg-[#2DD4BF] [data-theme=contrast]_&:bg-[#00F084]" />
+            {academicPeriod}
+          </span>
+        )}
       </div>
 
       {/* 2. Derecha: [Selector Idioma] [Toggle Modo Oscuro / Contraste] [Campana Notificaciones] [Perfil Usuario] */}
@@ -321,7 +325,9 @@ export function Header({
                   })
                 ) : (
                   <p className="py-6 text-center text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
-                    {t('header.no_notifications')}
+                    {notificationsAvailable
+                      ? t('header.no_notifications')
+                      : 'La API disponible no ofrece un endpoint de notificaciones.'}
                   </p>
                 )}
               </div>

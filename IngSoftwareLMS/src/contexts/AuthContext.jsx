@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AuthContext } from './auth-context'
-import { refreshAccessToken, SESSION_EXPIRED_EVENT } from '../services/api'
+import api, { refreshAccessToken, SESSION_EXPIRED_EVENT } from '../services/api'
+import { getPayload } from '../services/resources'
 import { getRefreshToken, getStoredUser } from '../services/session'
 import {
   loginWithCredentials,
@@ -27,11 +28,15 @@ export function AuthProvider({ children }) {
 
     if (getRefreshToken()) {
       refreshAccessToken()
-        .then(() => {
-          if (active) {
-            setUser(getStoredUser())
-            setIsAuthenticated(true)
+        .then(() => api.get('usuarios/me/'))
+        .then(({ data }) => {
+          if (!active) return
+          const currentUser = getPayload(data)
+          if (!currentUser || typeof currentUser !== 'object') {
+            throw new Error('El servidor no devolvió el perfil autenticado.')
           }
+          setUser(currentUser)
+          setIsAuthenticated(true)
         })
         .catch(() => {
           if (active) {

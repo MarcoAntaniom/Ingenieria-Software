@@ -8,7 +8,6 @@ export function Sidebar({
   setMenuOpen,
   isCollapsed = false,
   onToggleCollapse,
-  pendingCount = 0,
 }) {
   const { t } = useLanguage()
 
@@ -22,9 +21,7 @@ export function Sidebar({
         id: 'teacher-grading',
         label: t('nav.teacher_grading'),
         icon: 'rate_review',
-        badge: 3,
-        badgeColor:
-          'bg-[#FEF3F2] text-[#B42318] dark:bg-[#46191D] dark:text-[#FCA5A5] [data-theme=contrast]_&:bg-[#0D0D0D] [data-theme=contrast]_&:text-[#FF4D5A] [data-theme=contrast]_&:border [data-theme=contrast]_&:border-[#FF4D5A]',
+        badge: null,
       },
       { id: 'teacher-gradebook', label: t('nav.teacher_gradebook'), icon: 'menu_book', badge: null },
       { id: 'teacher-contents', label: t('nav.teacher_contents'), icon: 'folder_open', badge: null },
@@ -52,9 +49,7 @@ export function Sidebar({
         id: 'tasks',
         label: t('nav.tasks'),
         icon: 'assignment_turned_in',
-        badge: pendingCount > 0 ? pendingCount : null,
-        badgeColor:
-          'bg-[#FEF3F2] text-[#B42318] dark:bg-[#46191D] dark:text-[#FCA5A5] [data-theme=contrast]_&:bg-[#0D0D0D] [data-theme=contrast]_&:text-[#FF4D5A] [data-theme=contrast]_&:border [data-theme=contrast]_&:border-[#FF4D5A]',
+        badge: null,
       },
       { id: 'expediente', label: t('nav.expediente'), icon: 'history_edu', badge: null },
       { id: 'calendar', label: t('nav.calendar'), icon: 'calendar_month', badge: null },

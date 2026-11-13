@@ -18,8 +18,8 @@ export function CourseCard({
 
   const isCompleted = course.status === 'completed'
   const isPending = course.status === 'pending'
-  const hasNoTasks = course.status === 'no_tasks' || (!course.taskTitle && !isCompleted && !isPending)
-  const hasProgress = Number.isInteger(course.progress)
+  const isInProgress = course.status === 'progress'
+  const hasProgress = Number.isFinite(course.progress)
 
   useEffect(() => {
     function handleClickOutside(e) {
@@ -34,22 +34,22 @@ export function CourseCard({
   // Semántica única de badges y estado
   const statusInfo = isCompleted
     ? {
-        label: t('course_card.status_completed'),
+        label: course.enrollmentStatus || t('course_card.status_completed'),
         variant: 'success',
       }
     : isPending
     ? {
-        label: t('course_card.status_attention'),
+        label: course.enrollmentStatus || t('course_card.status_attention'),
         variant: 'warning',
       }
-    : hasNoTasks
+    : isInProgress
     ? {
-        label: t('course_card.status_no_tasks'),
-        variant: 'neutral',
+        label: course.enrollmentStatus || t('course_card.status_in_progress'),
+        variant: 'primary',
       }
     : {
-        label: t('course_card.status_in_progress'),
-        variant: 'primary',
+        label: course.enrollmentStatus || 'Estado no informado',
+        variant: 'neutral',
       }
 
   // Comprobar si la fecha de la próxima actividad es crítica/hoy
@@ -77,7 +77,7 @@ export function CourseCard({
             {/* Código y sección en 11-12px */}
             <span className="font-mono text-[11px] sm:text-xs font-bold text-[#475569] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
               {course.code}
-              {course.section ? ` · Sec. ${course.section}` : ''}
+              {course.section != null ? ` · Sec. ${course.section}` : ''}
             </span>
 
             <Badge size="sm" variant={statusInfo.variant}>
@@ -186,16 +186,20 @@ export function CourseCard({
 
         {/* 3. Docente */}
         <p className="mt-1 text-xs text-[#475569] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-[#F2F2F2] truncate">
-          {course.teacher}
+          {course.teacher || 'Docente no informado por la API'}
         </p>
 
         {/* 4. Barra de Progreso Accesible (Track 6px, cifra textual explícita) */}
         <div className="mt-4">
-          <ProgressBar
-            label={t('course_card.progress_label')}
-            showLabel={true}
-            value={hasProgress ? course.progress : 0}
-          />
+          {hasProgress ? (
+            <ProgressBar
+              label={t('course_card.progress_label')}
+              showLabel={true}
+              value={course.progress}
+            />
+          ) : (
+            <p className="text-xs text-[#64748b]">Progreso no informado por la API.</p>
+          )}
         </div>
 
         {/* 5. Bloque 'Próxima Actividad' */}
@@ -204,11 +208,13 @@ export function CourseCard({
             <div className="flex items-center justify-between">
               <span className="font-semibold text-[#067647] dark:text-[#6EE7B7] [data-theme=contrast]_&:text-[#00F084] flex items-center gap-1">
                 <span className="material-symbols-outlined text-sm">verified</span>
-                {t('course_card.accredited')}
+                {course.enrollmentStatus || t('course_card.accredited')}
               </span>
-              <span className="font-extrabold text-[#0F172A] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white tabular-nums">
-                {t('course_card.final_grade', { grade: course.finalGrade || '6.4' })}
-              </span>
+              {course.finalGrade != null && (
+                <span className="font-extrabold text-[#0F172A] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white tabular-nums">
+                  {t('course_card.final_grade', { grade: course.finalGrade })}
+                </span>
+              )}
             </div>
           ) : course.taskTitle ? (
             <div>
@@ -234,7 +240,7 @@ export function CourseCard({
           ) : (
             <p className="text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] text-xs italic flex items-center gap-1">
               <span className="material-symbols-outlined text-xs">done_all</span>
-              {t('course_card.no_pending_this_week')}
+              La API disponible no ofrece información de actividades para esta asignatura.
             </p>
           )}
         </div>

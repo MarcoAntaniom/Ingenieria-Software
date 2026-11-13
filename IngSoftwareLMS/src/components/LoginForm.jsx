@@ -38,10 +38,7 @@ export function LoginForm() {
   } = useForm({
     resolver: zodResolver(loginSchema),
     mode: 'onBlur',
-    defaultValues: {
-      email: 'estudiante@universidad.cl',
-      password: 'estudiante123',
-    },
+    defaultValues: { email: '', password: '' },
   })
 
   function handleFieldChange() {
@@ -49,6 +46,12 @@ export function LoginForm() {
     if (authError) {
       setAuthError(null)
     }
+  }
+
+  function handleFillCredentials(testEmail, testPass) {
+    setValue('email', testEmail, { shouldValidate: true })
+    setValue('password', testPass, { shouldValidate: true })
+    setAuthError(null)
   }
 
   async function onSubmit(data) {
@@ -103,12 +106,6 @@ export function LoginForm() {
 
       setAuthError({ title, message })
     }
-  }
-
-  function handleFillCredentials(testEmail, testPass) {
-    setValue('email', testEmail, { shouldValidate: true })
-    setValue('password', testPass, { shouldValidate: true })
-    setAuthError(null)
   }
 
   return (
@@ -324,14 +321,8 @@ export function LoginForm() {
                 Mesa de Ayuda y Soporte Institucional
               </p>
               <p className="text-[#0369A1] leading-relaxed">
-                Para recuperar tu contraseña o solicitar soporte con tu cuenta, escribe indicando tu RUT y carrera a{' '}
-                <a
-                  className="font-semibold underline hover:text-[#0B4F6C]"
-                  href="mailto:soporte@universidad.cl"
-                >
-                  soporte@universidad.cl
-                </a>{' '}
-                o llama al anexo institucional <strong>8000</strong>.
+                Para recuperar tu contraseña o solicitar soporte con tu cuenta, comunícate con
+                soporte de TI por los canales institucionales.
               </p>
             </div>
             <button
