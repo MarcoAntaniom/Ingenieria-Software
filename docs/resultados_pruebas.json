@@ -1,0 +1,464 @@
+[
+ {
+  "mod": "Usuarios",
+  "crit": "ingreso",
+  "status": 201,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Usuarios",
+  "crit": "dup_rut",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Usuarios",
+  "crit": "dup_correo",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Usuarios",
+  "crit": "longitud",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Usuarios",
+  "crit": "vacios",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Usuarios",
+  "crit": "rut",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Usuarios",
+  "crit": "tipo",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Usuarios",
+  "crit": "fk_invalida",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Usuarios",
+  "crit": "edicion",
+  "status": 200,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Usuarios",
+  "crit": "cambio_password_hash",
+  "status": 200,
+  "ok": true,
+  "note": "login tras PATCH password_hash"
+ },
+ {
+  "mod": "Usuarios",
+  "crit": "baja_logica",
+  "status": 200,
+  "ok": true,
+  "note": "login inactivo=403"
+ },
+ {
+  "mod": "Usuarios",
+  "crit": "estudiante_crea_admin",
+  "status": 403,
+  "ok": true,
+  "note": "RBAC al crear usuarios"
+ },
+ {
+  "mod": "Usuarios",
+  "crit": "estudiante_lista_usuarios",
+  "status": 403,
+  "ok": true,
+  "note": "RBAC al listar usuarios"
+ },
+ {
+  "mod": "Usuarios",
+  "crit": "busqueda",
+  "status": 200,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "ingreso_tarea",
+  "status": 201,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "dup_tarea",
+  "status": 400,
+  "ok": true,
+  "note": "misma tarea repetida en la seccion"
+ },
+ {
+  "mod": "Tareas",
+  "crit": "longitud_min",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "longitud_max",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "vacios",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "tipo_fecha",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "edicion_tarea",
+  "status": 200,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "borrador",
+  "status": 200,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "extension_invalida",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "no_inscrito",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "confirmar",
+  "status": 200,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "reenvio_duplicado",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "edicion_tras_envio",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "reabrir",
+  "status": 200,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "reabrir_docente_ajeno",
+  "status": 404,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "anular_entrega_estudiante",
+  "status": 405,
+  "ok": false,
+  "note": "no existe anulacion de entrega"
+ },
+ {
+  "mod": "Tareas",
+  "crit": "eliminar_tarea_con_entregas",
+  "status": 409,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "filtro_estado",
+  "status": 200,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Tareas",
+  "crit": "filtro_rango_fechas",
+  "status": 200,
+  "ok": true,
+  "note": "tareas devueltas con rango que no incluye ninguna: 0"
+ },
+ {
+  "mod": "Tareas",
+  "crit": "estudiante_crea_tarea",
+  "status": 403,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Notificaciones",
+  "crit": "se_genera_al_publicar_tarea",
+  "status": 200,
+  "ok": false,
+  "note": "0 notificaciones para el estudiante"
+ },
+ {
+  "mod": "Notificaciones",
+  "crit": "filtro_leida",
+  "status": 200,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Notificaciones",
+  "crit": "contador",
+  "status": 200,
+  "ok": true,
+  "note": "{'no_leidas': 0}"
+ },
+ {
+  "mod": "Notificaciones",
+  "crit": "aislamiento_usuario",
+  "status": 200,
+  "ok": true,
+  "note": "estudiante no inscrito ve 0"
+ },
+ {
+  "mod": "Secciones",
+  "crit": "duplicidad",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Foros",
+  "crit": "ingreso_estudiante_no_inscrito_en_seccion",
+  "status": 403,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Foros",
+  "crit": "ingreso",
+  "status": 201,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Foros",
+  "crit": "vacios",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Foros",
+  "crit": "longitud",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Foros",
+  "crit": "duplicidad",
+  "status": 400,
+  "ok": true,
+  "note": "foro duplicado en la misma seccion"
+ },
+ {
+  "mod": "Foros",
+  "crit": "fk_invalida",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Foros",
+  "crit": "edicion",
+  "status": 200,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Foros",
+  "crit": "edicion_por_no_creador",
+  "status": 404,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Foros",
+  "crit": "busqueda_por_seccion",
+  "status": 200,
+  "ok": true,
+  "note": "foros devueltos filtrando por otra seccion: 0"
+ },
+ {
+  "mod": "Foros",
+  "crit": "tema_ingreso",
+  "status": 201,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Foros",
+  "crit": "mensaje_vacio",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Foros",
+  "crit": "eliminar_por_no_creador",
+  "status": 404,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Anuncios",
+  "crit": "estudiante_publica",
+  "status": 403,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Anuncios",
+  "crit": "ingreso",
+  "status": 201,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Anuncios",
+  "crit": "vacios",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Anuncios",
+  "crit": "longitud",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Anuncios",
+  "crit": "duplicidad",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Anuncios",
+  "crit": "edicion",
+  "status": 200,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Anuncios",
+  "crit": "edicion_no_autor",
+  "status": 404,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Anuncios",
+  "crit": "busqueda_por_seccion",
+  "status": 200,
+  "ok": true,
+  "note": "anuncios devueltos filtrando por otra seccion: 0"
+ },
+ {
+  "mod": "Anuncios",
+  "crit": "eliminar_autor",
+  "status": 204,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Evaluaciones",
+  "crit": "ingreso",
+  "status": 201,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Evaluaciones",
+  "crit": "fechas_invertidas",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Evaluaciones",
+  "crit": "estudiante_crea",
+  "status": 403,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Evaluaciones",
+  "crit": "listar",
+  "status": 405,
+  "ok": false,
+  "note": "no hay endpoint de consulta/edicion/baja"
+ },
+ {
+  "mod": "Evaluaciones",
+  "crit": "tipo",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "mod": "Evaluaciones",
+  "crit": "vacios",
+  "status": 400,
+  "ok": true,
+  "note": ""
+ }
+]

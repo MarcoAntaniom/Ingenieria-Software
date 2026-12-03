@@ -39,7 +39,7 @@ export function ArchivedCoursesView({
           <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted text-base">
             search
           </span>
-          <input
+          <input aria-label="Buscar"
             className="w-full rounded-xl border border-line bg-subtle py-2 pl-9 pr-3 text-xs focus:border-primary focus:bg-card focus:ring-0"
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder={t('archived.search_placeholder')}
@@ -61,7 +61,7 @@ export function ArchivedCoursesView({
                 <span className="rounded-md bg-subtle px-2.5 py-1 text-xs font-mono font-bold text-primary">
                   {course.code} {course.section ? `· Sec. ${course.section}` : ''}
                 </span>
-                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
                   {t('archived.accredited_badge')}
                 </span>
               </div>
@@ -82,7 +82,7 @@ export function ArchivedCoursesView({
               <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 text-xs text-emerald-950 flex items-center justify-between">
                 <div>
                   <span className="font-bold block">{t('archived.final_grade_label')}</span>
-                  <span className="text-[11px] text-emerald-800">{t('archived.final_grade_desc')}</span>
+                  <span className="text-xs text-emerald-800">{t('archived.final_grade_desc')}</span>
                 </div>
                 <span className="text-2xl font-black text-emerald-700">
                   {course.finalGrade || '6.4'}

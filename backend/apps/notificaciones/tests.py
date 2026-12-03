@@ -182,6 +182,10 @@ class NotificacionApiTests(TestCase):
                 estado=estado,
             )
 
+        # Solo el administrador o el docente de la sección publica anuncios.
+        self.usuario.rol = Roles.objects.create(nombre='Administrador', codigo='ADMIN', descripcion='Admin')
+        self.usuario.save()
+
         respuesta = self.client.post(
             '/api/v1/comunicacion/anuncios/',
             {

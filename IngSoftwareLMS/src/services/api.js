@@ -3,6 +3,7 @@ import {
   clearSession,
   getAccessToken,
   getRefreshToken,
+  getStoredUser,
   saveRefreshedSession,
 } from './session'
 
@@ -69,8 +70,9 @@ api.interceptors.request.use((config) => {
   // Capa de servicio RBAC: Bloqueo estricto de modificación de datos de identidad en rol Estudiante
   const method = (config.method || '').toUpperCase()
   if ((method === 'PUT' || method === 'PATCH') && config.url?.includes('usuarios/update/')) {
-    const role = localStorage.getItem('lms_user_role') || 'Estudiante'
-    if (role.toLowerCase() === 'estudiante') {
+    const storedUser = getStoredUser()
+    const role = String(storedUser?.rol?.codigo || storedUser?.rol?.nombre || '')
+    if (role.toUpperCase() === 'ESTUDIANTE') {
       const payload = typeof config.data === 'string' ? JSON.parse(config.data || '{}') : (config.data || {})
       const legalFields = ['rut', 'nombres', 'apellidos', 'correo_institucional', 'carrera', 'matricula', 'plan_estudios']
       const attempted = Object.keys(payload).filter((k) => legalFields.includes(k))

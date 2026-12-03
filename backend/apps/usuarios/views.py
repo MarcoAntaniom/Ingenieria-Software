@@ -1,8 +1,10 @@
+from django.db.models import Q
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, permissions
 from rest_framework_simplejwt.tokens import RefreshToken
 from .models import Usuarios
+from .permissions import es_admin
 from .serializers import LoginSerializer, UsuarioSerializer, PerfilEstudianteSerializer, PerfilDocenteSerializer
 
 # Vistas de los usuarios.
@@ -76,7 +78,25 @@ class UsuarioView(APIView):
     permission_classes = [permissions.IsAuthenticated] # Solo deja que un usuario logueado cree o modifique un usuario.
 
     def get(self, request):
-        usuarios = Usuarios.objects.all()
+        if not es_admin(request.user):
+            return Response({"mensaje": "Permiso denegado: se requiere rol de administrador."}, status=status.HTTP_403_FORBIDDEN)
+        usuarios = Usuarios.objects.select_related('rol').order_by('apellidos', 'nombres')
+
+        # Consultas con filtros: ?rol=DOCENTE, ?activo=true|false, ?q=texto (nombre, RUT o correo).
+        rol = request.query_params.get('rol')
+        if rol:
+            usuarios = usuarios.filter(rol__codigo__iexact=rol)
+        activo = request.query_params.get('activo')
+        if activo is not None and activo.lower() in ('true', 'false', '1', '0'):
+            usuarios = usuarios.filter(activo=activo.lower() in ('true', '1'))
+        texto = (request.query_params.get('q') or '').strip()
+        if texto:
+            usuarios = usuarios.filter(
+                Q(nombres__icontains=texto)
+                | Q(apellidos__icontains=texto)
+                | Q(rut__icontains=texto)
+                | Q(correo_institucional__icontains=texto)
+            )
 
         serializer = UsuarioSerializer(
             usuarios,
@@ -92,6 +112,8 @@ class UsuarioView(APIView):
         )
 
     def post(self, request):
+        if not es_admin(request.user):
+            return Response({"mensaje": "Permiso denegado: solo un administrador puede crear usuarios."}, status=status.HTTP_403_FORBIDDEN)
         serializer = UsuarioSerializer(data=request.data)
 
         if serializer.is_valid():
@@ -142,6 +164,14 @@ class UsuarioView(APIView):
                         "campos_bloqueados": list(attempted_fields)
                     },
                     status=status.HTTP_403_FORBIDDEN
+                )
+
+        # Solo el administrador edita cualquier usuario; el resto solo puede cambiar su propia contraseña.
+        if not es_admin(request.user):
+            if usuario.pk != request.user.pk or not set(request.data.keys()) <= {'password_hash'}:
+                return Response(
+                    {"mensaje": "Permiso denegado: solo puedes cambiar tu propia contraseña.", "error": "Permiso denegado (RBAC 403 Forbidden)"},
+                    status=status.HTTP_403_FORBIDDEN,
                 )
 
         # Validar los nuevos datos del usuario existente.

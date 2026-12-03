@@ -1,5 +1,7 @@
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils.dateparse import parse_date
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework import status, viewsets, generics, permissions
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -46,6 +48,9 @@ from .services import (
     cambiar_estado_revision, 
     reabrir_entrega
 )
+
+
+ESTADOS_ENTREGA_DEFINITIVA = (EntregaTarea.EstadoEntrega.ENVIADO, EntregaTarea.EstadoEntrega.EN_REVISION)
 
 
 class EntregaAcademicaListCreateView(generics.ListCreateAPIView):
@@ -113,6 +118,28 @@ class TareaListCreateView(generics.ListCreateAPIView):
         seccion = self.request.query_params.get('seccion')
         if seccion and seccion.isdigit():
             qs = qs.filter(seccion_id=int(seccion))
+
+        texto = (self.request.query_params.get('q') or '').strip()
+        if texto:
+            qs = qs.filter(Q(titulo__icontains=texto) | Q(descripcion__icontains=texto))
+
+        # Rango de fechas de cierre: ?fecha_desde=AAAA-MM-DD&fecha_hasta=AAAA-MM-DD (combinable con los demás filtros).
+        for parametro, lookup in (('fecha_desde', 'fecha_cierre__date__gte'), ('fecha_hasta', 'fecha_cierre__date__lte')):
+            valor = self.request.query_params.get(parametro)
+            if valor:
+                fecha = parse_date(valor)
+                if fecha is None:
+                    raise DRFValidationError({parametro: 'Usa el formato AAAA-MM-DD.'})
+                qs = qs.filter(**{lookup: fecha})
+
+        # Filtro para estudiantes: ?estado_entrega=entregada|no_entregada (segun sus propias entregas).
+        estado = (self.request.query_params.get('estado_entrega') or '').lower()
+        if estado in ('entregada', 'no_entregada') and es_estudiante(self.request.user):
+            entregadas = EntregaTarea.objects.filter(
+                estudiante=self.request.user,
+                estado__in=ESTADOS_ENTREGA_DEFINITIVA,
+            ).values('tarea_id')
+            qs = qs.filter(id__in=entregadas) if estado == 'entregada' else qs.exclude(id__in=entregadas)
         return qs
 
     def perform_create(self, serializer):
@@ -145,6 +172,56 @@ class TareaDetailView(generics.RetrieveUpdateDestroyAPIView):
                 status=status.HTTP_409_CONFLICT,
             )
         return super().destroy(request, *args, **kwargs)
+
+
+class TareaEstadoEntregasView(generics.GenericAPIView):
+    """Docente/admin: estudiantes de la seccion que entregaron o no la tarea.
+
+    GET /tareas/<id>/estado-entregas/?estado=entregada|no_entregada
+    """
+    permission_classes = [IsAuthenticated]
+    serializer_class = TareaSerializer
+
+    def get_queryset(self):
+        return tareas_visibles(self.request.user)
+
+    def get(self, request, pk):
+        if not (es_admin(request.user) or es_docente(request.user)):
+            raise PermissionDenied('Solo docentes o administradores pueden consultar las entregas de una tarea.')
+        tarea = self.get_object()
+        if tarea.seccion_id is None:
+            return Response({'error': 'La tarea no tiene sección asociada.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        entregas = {
+            e.estudiante_id: e
+            for e in EntregaTarea.objects.filter(tarea=tarea, estado__in=ESTADOS_ENTREGA_DEFINITIVA)
+        }
+        inscripciones = Inscripcion.objects.filter(seccion_id=tarea.seccion_id).select_related('estudiante__usuario')
+        filas = []
+        for ins in inscripciones:
+            usuario = ins.estudiante.usuario
+            entrega = entregas.get(usuario.id)
+            filas.append({
+                'estudiante_id': usuario.id,
+                'nombre': _nombre_completo(usuario),
+                'entregada': entrega is not None,
+                'estado': entrega.estado if entrega else 'NO_ENTREGADA',
+                'fecha_envio_definitivo': entrega.fecha_envio_definitivo if entrega else None,
+                'es_fuera_de_plazo': entrega.es_fuera_de_plazo if entrega else None,
+            })
+
+        estado = (request.query_params.get('estado') or '').lower()
+        if estado == 'entregada':
+            filas = [f for f in filas if f['entregada']]
+        elif estado == 'no_entregada':
+            filas = [f for f in filas if not f['entregada']]
+        return Response({
+            'tarea_id': tarea.id,
+            'total': len(filas),
+            'entregadas': sum(1 for f in filas if f['entregada']),
+            'no_entregadas': sum(1 for f in filas if not f['entregada']),
+            'estudiantes': filas,
+        }, status=status.HTTP_200_OK)
 
 
 class MisSeccionesView(generics.ListAPIView):
@@ -225,28 +302,78 @@ class AsignaturaDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
 
+class EsAdministradorParaEscribir(permissions.BasePermission):
+    """Lectura para cualquier usuario autenticado; escritura solo administradores."""
+    message = 'Solo los administradores pueden gestionar secciones y la asignación de docentes.'
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not (user and user.is_authenticated):
+            return False
+        return request.method in permissions.SAFE_METHODS or es_admin(user)
+
+
 class SeccionListCreateView(generics.ListCreateAPIView):
-    queryset = Seccion.objects.select_related('asignatura', 'periodo_academico').all().order_by('id')
     serializer_class = SeccionSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [EsAdministradorParaEscribir]
+
+    def get_queryset(self):
+        qs = Seccion.objects.select_related('asignatura', 'periodo_academico').order_by('id')
+        # Filtros: ?anulada=true|false, ?asignatura=<id>, ?periodo=<id>
+        anulada = self.request.query_params.get('anulada')
+        if anulada is not None and anulada.lower() in ('true', 'false'):
+            qs = qs.filter(anulada=anulada.lower() == 'true')
+        for parametro, campo in (('asignatura', 'asignatura_id'), ('periodo', 'periodo_academico_id')):
+            valor = self.request.query_params.get(parametro)
+            if valor and valor.isdigit():
+                qs = qs.filter(**{campo: int(valor)})
+        return qs
 
 
 class SeccionDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Seccion.objects.select_related('asignatura', 'periodo_academico').all()
     serializer_class = SeccionSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [EsAdministradorParaEscribir]
+
+    def destroy(self, request, *args, **kwargs):
+        seccion = self.get_object()
+        if seccion.tareas.exists() or seccion.inscripciones.exists():
+            return Response(
+                {'error': 'La sección tiene tareas o inscripciones. Anúlala en lugar de eliminarla.'},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return super().destroy(request, *args, **kwargs)
+
+
+class SeccionAnularView(generics.GenericAPIView):
+    """Anulación lógica de una sección: se conserva el historial y se bloquean nuevas tareas y entregas."""
+    queryset = Seccion.objects.select_related('asignatura', 'periodo_academico')
+    serializer_class = SeccionSerializer
+    permission_classes = [EsAdministradorParaEscribir]
+
+    def post(self, request, pk):
+        seccion = self.get_object()
+        if seccion.anulada:
+            return Response({'error': 'La sección ya está anulada.'}, status=status.HTTP_409_CONFLICT)
+        seccion.anulada = True
+        seccion.anulada_en = timezone.now()
+        seccion.save(update_fields=['anulada', 'anulada_en'])
+        return Response(
+            {'mensaje': 'Sección anulada correctamente.', 'data': self.get_serializer(seccion).data},
+            status=status.HTTP_200_OK,
+        )
 
 
 class SeccionDocenteListCreateView(generics.ListCreateAPIView):
     queryset = SeccionDocente.objects.select_related('seccion', 'docente').all().order_by('id')
     serializer_class = SeccionDocenteSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [EsAdministradorParaEscribir]
 
 
 class SeccionDocenteDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = SeccionDocente.objects.select_related('seccion', 'docente').all()
     serializer_class = SeccionDocenteSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [EsAdministradorParaEscribir]
 
 
 class InscripcionListCreateView(generics.ListCreateAPIView):

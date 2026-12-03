@@ -1,7 +1,6 @@
 from django.utils import timezone
 from django.db import models
 from .validators import validar_tamanio_archivo, validador_extensiones
-from django.contrib.auth.models import User
 # Modelos para academico
 
 class Carrera(models.Model):
@@ -74,6 +73,9 @@ class Seccion(models.Model):
     asignatura = models.ForeignKey(Asignatura, on_delete=models.RESTRICT, related_name='secciones')
     periodo_academico = models.ForeignKey(PeriodoAcademico, on_delete=models.RESTRICT, related_name='secciones')
     numero_seccion = models.IntegerField()
+    # Anulacion logica: conserva inscripciones, tareas y notas, pero cierra la seccion.
+    anulada = models.BooleanField(default=False)
+    anulada_en = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = 'secciones'
@@ -161,6 +163,17 @@ class Tarea(models.Model):
 
     aplica_penalizacion_atraso = models.BooleanField(default=False, verbose_name="¿Aplica penalización del 1% por hora?")
 
+    # Vínculo con la sección y autoría (nulos para tareas históricas creadas antes de este campo).
+    seccion = models.ForeignKey(
+        'academico.Seccion', on_delete=models.CASCADE, related_name='tareas',
+        null=True, blank=True, verbose_name="Sección",
+    )
+    creado_por = models.ForeignKey(
+        'usuarios.Usuarios', on_delete=models.SET_NULL, related_name='tareas_creadas',
+        null=True, blank=True, verbose_name="Creada por",
+    )
+    creado_en = models.DateTimeField(auto_now_add=True, null=True, verbose_name="Fecha de creación")
+
     class Meta:
         verbose_name = "Tarea"
         verbose_name_plural = "Tareas"
@@ -177,7 +190,7 @@ class EntregaTarea(models.Model):
         REABIERTA = 'REABIERTA', 'Reabierta'
 
     tarea = models.ForeignKey(Tarea, on_delete=models.CASCADE, related_name="entregas")
-    estudiante = models.ForeignKey(User, on_delete=models.CASCADE, verbose_name="Estudiante") # type: ignore
+    estudiante = models.ForeignKey("usuarios.Usuarios", on_delete=models.CASCADE, verbose_name="Estudiante")
     
     # El archivo usa los validadores de extensión y tamaño (50 MB), y puede ser nulo en estado BORRADOR
     archivo = models.FileField(
@@ -211,14 +224,7 @@ class EntregaTarea(models.Model):
         unique_together = ('tarea', 'estudiante')
 
     def __str__(self):
-        return f"{self.tarea.titulo} - {self.estudiante.username} [{self.estado}]"
-    class Meta:
-        verbose_name = "Entrega de Tarea"
-        verbose_name_plural = "Entregas de Tareas"
-        unique_together = ('tarea', 'estudiante')  # Una única instancia de entrega/borrador activa por estudiante y tarea
-
-    def __str__(self):
-        return f"{self.tarea.titulo} - {self.estudiante.username} [{self.estado}]"
+        return f"{self.tarea.titulo} - {self.estudiante.nombres} {self.estudiante.apellidos} [{self.estado}]"
 
     def save(self, *args, **kwargs):
         # Si se está intentando cambiar a estado ENVIADO (o se guarda de forma definitiva), 

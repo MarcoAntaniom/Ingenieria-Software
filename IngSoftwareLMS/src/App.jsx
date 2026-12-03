@@ -124,7 +124,7 @@ function LoginPage() {
             </div>
 
             {/* Aviso de seguridad institucional al pie del panel */}
-            <div className="hidden md:flex items-center gap-2 text-[11px] text-[#E0F2FE]/80 pt-6 border-t border-white/10">
+            <div className="hidden md:flex items-center gap-2 text-xs text-[#E0F2FE]/80 pt-6 border-t border-white/10">
               <span aria-hidden="true" className="material-symbols-outlined text-sm">
                 verified_user
               </span>
@@ -167,6 +167,86 @@ function App() {
           <ProtectedRoute>
             <Suspense fallback={<PageLoader />}>
               <Dashboard />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <Suspense fallback={<PageLoader />}>
+              <Dashboard routeView="profile" />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/notifications"
+        element={
+          <ProtectedRoute>
+            <Suspense fallback={<PageLoader />}>
+              <Dashboard routeView="notifications" />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/pending"
+        element={
+          <ProtectedRoute>
+            <Suspense fallback={<PageLoader />}>
+              <Dashboard routeView="pending" />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/tasks/:taskId"
+        element={
+          <ProtectedRoute>
+            <Suspense fallback={<PageLoader />}>
+              <Dashboard routeView="task-detail" />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/receipts/:receiptId"
+        element={
+          <ProtectedRoute>
+            <Suspense fallback={<PageLoader />}>
+              <Dashboard routeView="receipt" />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/teacher/tasks"
+        element={
+          <ProtectedRoute>
+            <Suspense fallback={<PageLoader />}>
+              <Dashboard routeView="teacher-tasks" />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/teacher/tasks/new"
+        element={
+          <ProtectedRoute>
+            <Suspense fallback={<PageLoader />}>
+              <Dashboard routeView="teacher-task-new" />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/teacher/tasks/:taskId/edit"
+        element={
+          <ProtectedRoute>
+            <Suspense fallback={<PageLoader />}>
+              <Dashboard routeView="teacher-task-edit" />
             </Suspense>
           </ProtectedRoute>
         }

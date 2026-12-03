@@ -68,7 +68,7 @@ export function Drawer({
         <div className="flex items-start justify-between border-b border-[#E2E8F0] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] p-5 sm:p-6 bg-white dark:bg-[#1D2F46] [data-theme=contrast]_&:bg-[#0D0D0D]">
           <div className="min-w-0 pr-4">
             {subtitle && (
-              <span className="block text-[11px] font-bold uppercase tracking-wider text-[#0B5575] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF] mb-0.5">
+              <span className="block text-xs font-bold uppercase tracking-wider text-[#0B5575] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF] mb-0.5">
                 {subtitle}
               </span>
             )}

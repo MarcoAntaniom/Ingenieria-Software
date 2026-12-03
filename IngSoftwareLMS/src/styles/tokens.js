@@ -184,34 +184,6 @@ export const tokens = {
       progressTrack: '#000000',
       progressFill: '#00F084',
     },
-
-      success: '#00F084',
-      successBg: '#0D0D0D',
-      successText: '#00F084',
-      successBorder: '#00F084',
-
-      warning: '#FFE600',
-      warningBg: '#0D0D0D',
-      warningText: '#FFE600',
-      warningBorder: '#FFE600',
-
-      danger: '#FF4D5A',
-      dangerBg: '#0D0D0D',
-      dangerText: '#FF4D5A',
-      dangerBorder: '#FF4D5A',
-
-      info: '#66D9FF',
-      infoBg: '#0D0D0D',
-      infoText: '#66D9FF',
-      infoBorder: '#66D9FF',
-
-      selectionBg: '#1A1A1A',
-      selectionText: '#00B7FF',
-
-      focus: '#FFD400',
-      progressTrack: '#000000',
-      progressFill: '#00B7FF',
-    },
   },
 
   radius: {

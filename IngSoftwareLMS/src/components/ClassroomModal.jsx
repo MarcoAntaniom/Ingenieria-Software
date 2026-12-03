@@ -99,11 +99,11 @@ export function ClassroomModal({
                 </span>
                 {t('classroom_modal.live_session')}
               </span>
-              <span className="rounded-full bg-[#067647] dark:bg-[#123B30] dark:text-[#6EE7B7] dark:border dark:border-[#0F766E] [data-theme=contrast]_&:bg-black [data-theme=contrast]_&:text-[#00F084] [data-theme=contrast]_&:border-2 [data-theme=contrast]_&:border-[#00F084] px-2.5 py-0.5 text-[10px] font-bold text-white shadow-xs">
+              <span className="rounded-full bg-[#067647] dark:bg-[#123B30] dark:text-[#6EE7B7] dark:border dark:border-[#0F766E] [data-theme=contrast]_&:bg-black [data-theme=contrast]_&:text-[#00F084] [data-theme=contrast]_&:border-2 [data-theme=contrast]_&:border-[#00F084] px-2.5 py-0.5 text-xs font-bold text-white shadow-xs">
                 {t('classroom_modal.online_badge')}
               </span>
             </div>
-            <p className="text-[11px] text-[#074968] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-[#F2F2F2] mt-1 leading-relaxed">
+            <p className="text-xs text-[#074968] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-[#F2F2F2] mt-1 leading-relaxed">
               {t('classroom_modal.live_desc')}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2.5">
@@ -119,7 +119,7 @@ export function ClassroomModal({
                 </span>
                 {t('classroom_modal.connected_button')}
               </button>
-              <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
+              <span className="text-xs font-medium text-[#475569] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
                 {t('classroom_modal.verified_access')}
               </span>
             </div>
@@ -144,7 +144,7 @@ export function ClassroomModal({
                 <p className="font-bold text-[#0F172A] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white text-xs truncate">
                   {t('classroom_modal.didactic_title')}
                 </p>
-                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] truncate">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] truncate">
                   {t('classroom_modal.didactic_subtitle')}
                 </p>
               </div>
@@ -167,7 +167,7 @@ export function ClassroomModal({
                 <p className="font-bold text-[#0F172A] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white text-xs truncate">
                   {t('classroom_modal.forum_title')}
                 </p>
-                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] truncate">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] truncate">
                   {t('classroom_modal.forum_subtitle')}
                 </p>
               </div>

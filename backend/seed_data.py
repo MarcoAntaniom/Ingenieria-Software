@@ -55,7 +55,7 @@ def seed():
     prof1, _ = Usuarios.objects.get_or_create(
         correo_institucional='m.hernandez@universidad.cl',
         defaults={
-            'rut': '12.345.678-9',
+            'rut': '12.345.678-5',
             'nombres': 'Marcelo',
             'apellidos': 'Hernández Tapia',
             'password_hash': make_password('docente123'),
@@ -68,7 +68,7 @@ def seed():
     prof2, _ = Usuarios.objects.get_or_create(
         correo_institucional='c.valenzuela@universidad.cl',
         defaults={
-            'rut': '13.456.789-0',
+            'rut': '13.456.789-9',
             'nombres': 'Claudia',
             'apellidos': 'Valenzuela Silva',
             'password_hash': make_password('docente123'),
@@ -81,7 +81,7 @@ def seed():
     prof3, _ = Usuarios.objects.get_or_create(
         correo_institucional='r.castro@universidad.cl',
         defaults={
-            'rut': '14.567.890-1',
+            'rut': '14.567.890-0',
             'nombres': 'Rodrigo',
             'apellidos': 'Castro Mendoza',
             'password_hash': make_password('docente123'),
@@ -95,7 +95,7 @@ def seed():
     estudiante, _ = Usuarios.objects.get_or_create(
         correo_institucional='estudiante@universidad.cl',
         defaults={
-            'rut': '20.123.456-7',
+            'rut': '20.123.456-5',
             'nombres': 'Esteban',
             'apellidos': 'Morales Sepúlveda',
             'password_hash': make_password('estudiante123'),
@@ -112,7 +112,7 @@ def seed():
     admin_user, _ = Usuarios.objects.get_or_create(
         correo_institucional='admin@universidad.cl',
         defaults={
-            'rut': '11.222.333-4',
+            'rut': '11.222.333-9',
             'nombres': 'Claudia',
             'apellidos': 'Navarro Gómez',
             'password_hash': make_password('admin123'),
@@ -168,6 +168,13 @@ def seed():
             'aplica_penalizacion_atraso': False
         }
     )
+
+    # Vincula las tareas de ejemplo a su sección y docente (necesario para que estudiantes y docentes las vean).
+    for tarea, seccion, docente in ((t1, sec_arqui, prof1), (t2, sec_bd, prof2)):
+        if tarea.seccion_id != seccion.id or tarea.creado_por_id != docente.id:
+            tarea.seccion = seccion
+            tarea.creado_por = docente
+            tarea.save(update_fields=['seccion', 'creado_por'])
 
     # 9. Anuncios
     AnuncioAcademico.objects.get_or_create(

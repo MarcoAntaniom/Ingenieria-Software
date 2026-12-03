@@ -36,9 +36,9 @@ export function Badge({
   const activeIcon = icon !== undefined ? icon : showIcon ? defaultIcons[variant] : null
 
   const sizeStyles = {
-    sm: 'text-[10px] font-bold px-2 py-0.5 rounded-md gap-1',
-    md: 'text-[11px] font-bold px-2.5 py-0.5 rounded-lg gap-1.5',
-    pill: 'text-[11px] font-bold px-3 py-1 rounded-full gap-1.5',
+    sm: 'text-xs font-bold px-2 py-0.5 rounded-md gap-1',
+    md: 'text-xs font-bold px-2.5 py-0.5 rounded-lg gap-1.5',
+    pill: 'text-xs font-bold px-3 py-1 rounded-full gap-1.5',
   }
 
   return (

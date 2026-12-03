@@ -4,6 +4,8 @@ from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, permissions
+from apps.academico.services import docente_imparte_seccion
+from apps.usuarios.permissions import es_admin, es_docente
 from .models import IntentoEvaluacion
 from .serializers import *
 
@@ -16,6 +18,12 @@ class TareaView(APIView):
         serializer = TareaSerializer(data=request.data)
 
         if serializer.is_valid():
+            seccion = serializer.validated_data['seccion']
+            if not (es_admin(request.user) or (es_docente(request.user) and docente_imparte_seccion(request.user, seccion.id))):
+                return Response(
+                    {"mensaje": "Permiso denegado: solo el docente de la sección o un administrador puede crear tareas."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
             tarea = serializer.save()
 
             return Response(

@@ -2,7 +2,9 @@ from rest_framework import serializers, exceptions, exceptions
 from django.contrib.auth.hashers import check_password
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth.hashers import make_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from .models import *
+from .validators import validar_rut
 
 class RolSerializer(serializers.ModelSerializer):
     class Meta:
@@ -28,6 +30,22 @@ class UsuarioSerializer(serializers.ModelSerializer):
         model = Usuarios
         fields = ['id', 'rut', 'nombres', 'apellidos', 'correo_institucional', 'password_hash', 'rol_id', 'rol', 'activo']
 
+    def validate_rut(self, value):
+        # Formato + digito verificador (modulo 11); se guarda normalizado (NNNNNNNN-D).
+        try:
+            rut = validar_rut(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages)
+
+        cuerpo, dv = rut.split('-')
+        con_puntos = f'{int(cuerpo):,}'.replace(',', '.') + f'-{dv}'
+        duplicados = Usuarios.objects.filter(rut__in=[rut, con_puntos])
+        if self.instance is not None:
+            duplicados = duplicados.exclude(pk=self.instance.pk)
+        if duplicados.exists():
+            raise serializers.ValidationError('Ya existe un usuario registrado con este RUT.')
+        return rut
+
     # Método para hashear la password.
     def create(self, validated_data):
         validated_data['password_hash'] = make_password(
@@ -35,6 +53,12 @@ class UsuarioSerializer(serializers.ModelSerializer):
         )
 
         return Usuarios.objects.create(**validated_data)
+
+    def update(self, instance, validated_data):
+        # La contraseña nunca se guarda en claro: también se hashea al actualizar.
+        if 'password_hash' in validated_data:
+            validated_data['password_hash'] = make_password(validated_data['password_hash'])
+        return super().update(instance, validated_data)
 
 class LoginSerializer(serializers.Serializer):
     correo_institucional = serializers.EmailField(

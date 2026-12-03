@@ -65,7 +65,9 @@
     "admin_enrollment": "Enrollment & Assignment",
     "admin_archive": "Archive & Closing",
     "admin_audit": "Audit & Logs",
-    "admin_settings": "System Parameters"
+    "admin_settings": "System Parameters",
+    "pending": "My Pending Tasks",
+    "teacher_tasks": "My Tasks"
   },
   "dashboard": {
     "title": "Central Class Dashboard",

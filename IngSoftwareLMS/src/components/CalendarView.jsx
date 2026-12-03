@@ -283,7 +283,7 @@ export function CalendarView({
         <div>
           <div className="flex items-center gap-2 text-[#0B5575] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF]">
             <span className="material-symbols-outlined text-lg">calendar_month</span>
-            <span className="text-[11px] font-bold uppercase tracking-wider">
+            <span className="text-xs font-bold uppercase tracking-wider">
               {t('calendar.badge')}
             </span>
           </div>
@@ -440,7 +440,7 @@ export function CalendarView({
                     {formatGroupDate(dateStr)}
                   </span>
                   <span className="h-px flex-1 bg-[#E2E8F0] dark:bg-[#2A3A52] [data-theme=contrast]_&:bg-[#A6A6A6]" />
-                  <span className="text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
+                  <span className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
                     {dayEvents.length} {dayEvents.length === 1 ? 'evento' : 'eventos'}
                   </span>
                 </div>
@@ -479,7 +479,7 @@ export function CalendarView({
                               </span>
                               {ev.time}
                             </span>
-                            <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] truncate mt-0.5">
+                            <span className="text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] truncate mt-0.5">
                               {ev.location || 'Aula virtual'}
                             </span>
                           </div>
@@ -488,7 +488,7 @@ export function CalendarView({
                           <div className="space-y-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <span
-                                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold ${typeStyle.bg} ${typeStyle.text} ${typeStyle.border}`}
+                                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-bold ${typeStyle.bg} ${typeStyle.text} ${typeStyle.border}`}
                               >
                                 <span className="material-symbols-outlined text-xs">
                                   {typeStyle.icon}
@@ -498,7 +498,7 @@ export function CalendarView({
                               </span>
 
                               {ev.courseCode && (
-                                <span className="font-mono text-[11px] font-bold text-[#0B5575] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF]">
+                                <span className="font-mono text-xs font-bold text-[#0B5575] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF]">
                                   {ev.courseCode}
                                 </span>
                               )}
@@ -571,7 +571,7 @@ export function CalendarView({
               <h2 className="text-base sm:text-lg font-extrabold text-[#0F172A] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white capitalize">
                 {currentMonthName} {activeYear}
               </h2>
-              <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
+              <p className="text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
                 Ciclo lectivo · {semesterInfo.label}
               </p>
             </div>
@@ -588,7 +588,7 @@ export function CalendarView({
           {/* Días de la semana localizados (Lunes a Domingo) */}
           <div className="grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-white">
             {weekDays.map((dayName, idx) => (
-              <span className="py-1 uppercase tracking-wider text-[11px]" key={idx}>
+              <span className="py-1 uppercase tracking-wider text-xs" key={idx}>
                 {dayName}
               </span>
             ))}
@@ -643,7 +643,7 @@ export function CalendarView({
                       const typeStyle = getTypeStyles(ev.type)
                       return (
                         <button
-                          className={`w-full block truncate rounded px-1.5 py-0.5 text-[10px] font-bold text-left border line-clamp-1 transition ${typeStyle.bg} ${typeStyle.text} ${typeStyle.border}`}
+                          className={`w-full block truncate rounded px-1.5 py-0.5 text-xs font-bold text-left border line-clamp-1 transition ${typeStyle.bg} ${typeStyle.text} ${typeStyle.border}`}
                           key={ev.id}
                           onClick={() => handleOpenEvent(ev)}
                           title={`${ev.time} - [${typeStyle.code}] ${ev.title}`}
@@ -656,7 +656,7 @@ export function CalendarView({
 
                     {extraCount > 0 && (
                       <button
-                        className="w-full text-center text-[10px] font-bold text-[#0B5575] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF] hover:underline"
+                        className="w-full text-center text-xs font-bold text-[#0B5575] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF] hover:underline"
                         onClick={() => handleOpenEvent(dayEvents[0])}
                         type="button"
                       >
@@ -771,7 +771,7 @@ export function CalendarView({
             {/* Asignatura y Docente */}
             <div className="space-y-2 border-t border-[#E2E8F0] dark:border-[#2F4058] [data-theme=contrast]_&:border-white pt-3">
               <div>
-                <span className="block text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] uppercase">
+                <span className="block text-xs font-bold text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] uppercase">
                   {t('calendar.field_subject')}
                 </span>
                 <p className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white">
@@ -781,7 +781,7 @@ export function CalendarView({
 
               {selectedEvent.teacher && (
                 <div>
-                  <span className="block text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] uppercase">
+                  <span className="block text-xs font-bold text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] uppercase">
                     Docente Responsable
                   </span>
                   <p className="text-xs font-semibold text-[#0F172A] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-white">
@@ -792,7 +792,7 @@ export function CalendarView({
 
               {selectedEvent.modality && (
                 <div>
-                  <span className="block text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] uppercase">
+                  <span className="block text-xs font-bold text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] uppercase">
                     {t('calendar.field_modality')}
                   </span>
                   <p className="text-xs text-[#0F172A] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-white">
@@ -804,7 +804,7 @@ export function CalendarView({
 
             {/* Descripción detallada */}
             <div className="space-y-1 border-t border-[#E2E8F0] dark:border-[#2F4058] [data-theme=contrast]_&:border-white pt-3">
-              <span className="block text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] uppercase">
+              <span className="block text-xs font-bold text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] uppercase">
                 {t('calendar.field_description')}
               </span>
               <p className="text-xs text-[#0F172A] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-white leading-relaxed">

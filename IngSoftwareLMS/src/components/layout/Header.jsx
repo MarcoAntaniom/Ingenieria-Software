@@ -3,14 +3,13 @@ import { useTheme } from '../../contexts/ThemeContext'
 import { useLanguage, LANGUAGES } from '../../contexts/LanguageContext'
 
 export function Header({
-  academicPeriod,
   displayName,
   activeRole,
   userRole,
   setActiveRole,
   notifications = [],
-  notificationsAvailable = false,
   onMarkNotificationsRead,
+  onOpenNotifications,
   menuOpen,
   setMenuOpen,
   onNavigate,
@@ -121,19 +120,17 @@ export function Header({
             <span className="text-sm font-extrabold tracking-tight text-[#0B5575] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white">
               Campus Virtual
             </span>
-            <span className="text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
+            <span className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
               {t('app_tagline')}
             </span>
           </div>
         </button>
 
-        {/* Indicador discreto del semestre activo (dato real de la API) */}
-        {academicPeriod && (
-          <span className="hidden sm:inline-flex items-center gap-1.5 h-7 rounded-full border border-[#BAE6FD] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] bg-[#EFF8FB] dark:bg-[#16243A] [data-theme=contrast]_&:bg-[#0D0D0D] px-3 text-xs font-semibold text-[#0B5575] dark:text-[#BAE6FD] [data-theme=contrast]_&:text-[#66D9FF]">
-            <span className="size-2 rounded-full bg-[#067647] dark:bg-[#2DD4BF] [data-theme=contrast]_&:bg-[#00F084]" />
-            {academicPeriod}
-          </span>
-        )}
+        {/* Badge Semestre Contextual: Neutro/Azul suave, h: 28px, rounded-full */}
+        <span className="hidden sm:inline-flex items-center gap-1.5 h-7 rounded-full border border-[#BAE6FD] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] bg-[#EFF8FB] dark:bg-[#16243A] [data-theme=contrast]_&:bg-[#0D0D0D] px-3 text-xs font-semibold text-[#0B5575] dark:text-[#BAE6FD] [data-theme=contrast]_&:text-[#66D9FF]">
+          <span className="size-2 rounded-full bg-[#067647] dark:bg-[#2DD4BF] [data-theme=contrast]_&:bg-[#00F084]" />
+          {t('header.semester')}
+        </span>
       </div>
 
       {/* 2. Derecha: [Selector Idioma] [Toggle Modo Oscuro / Contraste] [Campana Notificaciones] [Perfil Usuario] */}
@@ -150,7 +147,7 @@ export function Header({
             <span aria-hidden="true" className="material-symbols-outlined text-base text-[#0B5575] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF]">
               language
             </span>
-            <span className="uppercase text-[11px] font-extrabold tracking-wide">
+            <span className="uppercase text-xs font-extrabold tracking-wide">
               {language}
             </span>
             <span aria-hidden="true" className="material-symbols-outlined text-sm text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
@@ -160,7 +157,7 @@ export function Header({
 
           {langDropdownOpen && (
             <div className="absolute right-0 top-11 z-50 w-44 rounded-xl border border-[#CBD5E1] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] bg-white dark:bg-[#1D2F46] [data-theme=contrast]_&:bg-[#0D0D0D] p-1.5 shadow-xl animate-in fade-in duration-100">
-              <span className="block px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
+              <span className="block px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
                 {t('header.language')}
               </span>
               <div className="space-y-0.5">
@@ -179,7 +176,7 @@ export function Header({
                     type="button"
                   >
                     <span>{item.native}</span>
-                    <span className="text-[10px] font-mono text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
+                    <span className="text-xs font-mono text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
                       {item.short}
                     </span>
                   </button>
@@ -227,7 +224,7 @@ export function Header({
               notifications
             </span>
             {formattedUnread && (
-              <span className="absolute -top-1 -right-1 grid min-w-4.5 h-4.5 px-1 place-items-center rounded-full bg-[#B42318] text-white dark:bg-[#7F1D1D] dark:text-[#FECACA] [data-theme=contrast]_&:bg-[#FF5A67] [data-theme=contrast]_&:text-black text-[10px] font-extrabold shadow-xs">
+              <span className="absolute -top-1 -right-1 grid min-w-4.5 h-4.5 px-1 place-items-center rounded-full bg-[#B42318] text-white dark:bg-[#7F1D1D] dark:text-[#FECACA] [data-theme=contrast]_&:bg-[#FF5A67] [data-theme=contrast]_&:text-black text-xs font-extrabold shadow-xs">
                 {formattedUnread}
               </span>
             )}
@@ -242,7 +239,7 @@ export function Header({
                 </span>
                 {unreadCount > 0 && (
                   <button
-                    className="text-[11px] font-bold text-[#0B5575] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF] hover:underline"
+                    className="text-xs font-bold text-[#0B5575] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF] hover:underline"
                     onClick={onMarkNotificationsRead}
                     type="button"
                   >
@@ -260,7 +257,7 @@ export function Header({
                   { id: 'deadline', label: t('header.deadlines') },
                 ].map((f) => (
                   <button
-                    className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition shrink-0 ${
+                    className={`rounded-full px-2.5 py-1 text-xs font-bold transition shrink-0 ${
                       notifFilter === f.id
                         ? 'bg-[#0B5575] text-white dark:bg-[#0E7490] [data-theme=contrast]_&:bg-white [data-theme=contrast]_&:text-black shadow-xs'
                         : 'bg-[#F8FAFC] dark:bg-[#16243A] [data-theme=contrast]_&:bg-[#0D0D0D] text-[#475569] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-white border border-[#CBD5E1] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] hover:bg-[#F1F5F9] dark:hover:bg-[#1D2F46]'
@@ -301,10 +298,10 @@ export function Header({
                           <p className="font-bold text-[#0F172A] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white leading-snug line-clamp-1">
                             {n.title}
                           </p>
-                          <p className="text-[#475569] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-[#F2F2F2] text-[11px] mt-0.5 leading-relaxed line-clamp-2">
+                          <p className="text-[#475569] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-[#F2F2F2] text-xs mt-0.5 leading-relaxed line-clamp-2">
                             {n.description}
                           </p>
-                          <span className="mt-1 block text-[10px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] font-medium">
+                          <span className="mt-1 block text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] font-medium">
                             {n.time}
                           </span>
                         </div>
@@ -325,12 +322,20 @@ export function Header({
                   })
                 ) : (
                   <p className="py-6 text-center text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
-                    {notificationsAvailable
-                      ? t('header.no_notifications')
-                      : 'La API disponible no ofrece un endpoint de notificaciones.'}
+                    {t('header.no_notifications')}
                   </p>
                 )}
               </div>
+              <button
+                className="mt-2 w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-bold text-[#0B5575] hover:bg-[#F8FAFC] dark:text-[#67E8F9] dark:border-[#2A3A52]"
+                onClick={() => {
+                  onOpenNotifications?.()
+                  setNotificationsOpen(false)
+                }}
+                type="button"
+              >
+                Ver todas las notificaciones
+              </button>
             </div>
           )}
         </div>
@@ -352,7 +357,7 @@ export function Header({
               <span className="max-w-28 truncate text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white">
                 {displayName}
               </span>
-              <span className="text-[10px] font-semibold text-[#0B5575] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
+              <span className="text-xs font-semibold text-[#0B5575] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
                 {activeRole}
               </span>
             </div>
@@ -373,7 +378,7 @@ export function Header({
                   <p className="truncate text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white">
                     {displayName}
                   </p>
-                  <span className="inline-flex items-center gap-1 text-[11px] text-[#067647] dark:text-[#6EE7B7] [data-theme=contrast]_&:text-[#00F084] font-bold">
+                  <span className="inline-flex items-center gap-1 text-xs text-[#067647] dark:text-[#6EE7B7] [data-theme=contrast]_&:text-[#00F084] font-bold">
                     <span className="material-symbols-outlined text-sm">verified</span>
                     {t('header.verified_account')}
                   </span>
@@ -382,7 +387,7 @@ export function Header({
 
               {/* Bloque Independiente: ROL ACTIVO con Check Visual */}
               <div className="my-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] bg-[#F8FAFC] dark:bg-[#16243A] [data-theme=contrast]_&:bg-[#1A1A1A] p-2.5">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] mb-1.5">
+                <span className="block text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] mb-1.5">
                   {t('header.active_role')}: {activeRole}
                 </span>
 
@@ -390,7 +395,7 @@ export function Header({
                   <div className="grid grid-cols-3 gap-1">
                     {['Estudiante', 'Docente', 'Administrador'].map((r) => (
                       <button
-                        className={`rounded-lg py-1 px-1 text-[11px] font-bold transition truncate text-center ${
+                        className={`rounded-lg py-1 px-1 text-xs font-bold transition truncate text-center ${
                           activeRole === r
                             ? 'bg-[#0B5575] text-white dark:bg-[#0E7490] [data-theme=contrast]_&:bg-white [data-theme=contrast]_&:text-black shadow-xs'
                             : 'bg-white dark:bg-[#1D2F46] [data-theme=contrast]_&:bg-[#0D0D0D] text-[#475569] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-white border border-[#CBD5E1] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] hover:bg-[#F1F5F9] dark:hover:bg-[#16243A]'
@@ -412,7 +417,7 @@ export function Header({
                       </span>
                       {activeRole}
                     </span>
-                    <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
+                    <span className="text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
                       {t('header.verified_session')}
                     </span>
                   </div>
@@ -421,6 +426,19 @@ export function Header({
 
               {/* Acciones: Ajustes de cuenta y Cerrar sesión */}
               <div className="space-y-0.5 border-t border-[#E2E8F0] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] pt-2 text-xs">
+                <button
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-[#0F172A] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-white hover:bg-[#F8FAFC] dark:hover:bg-[#16243A] [data-theme=contrast]_&:hover:bg-[#262626] transition"
+                  onClick={() => {
+                    onNavigate?.('profile')
+                    setProfileDropdownOpen(false)
+                  }}
+                  type="button"
+                >
+                  <span aria-hidden="true" className="material-symbols-outlined text-base text-[#64748B] dark:text-[#94A3B8]">
+                    person
+                  </span>
+                  <span>Mi perfil</span>
+                </button>
                 <button
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-[#0F172A] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-white hover:bg-[#F8FAFC] dark:hover:bg-[#16243A] [data-theme=contrast]_&:hover:bg-[#262626] transition"
                   onClick={() => {

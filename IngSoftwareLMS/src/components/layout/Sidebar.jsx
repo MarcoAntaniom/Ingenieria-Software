@@ -8,6 +8,7 @@ export function Sidebar({
   setMenuOpen,
   isCollapsed = false,
   onToggleCollapse,
+  pendingCount = 0,
 }) {
   const { t } = useLanguage()
 
@@ -21,8 +22,11 @@ export function Sidebar({
         id: 'teacher-grading',
         label: t('nav.teacher_grading'),
         icon: 'rate_review',
-        badge: null,
+        badge: 3,
+        badgeColor:
+          'bg-[#FEF3F2] text-[#B42318] dark:bg-[#46191D] dark:text-[#FCA5A5] [data-theme=contrast]_&:bg-[#0D0D0D] [data-theme=contrast]_&:text-[#FF4D5A] [data-theme=contrast]_&:border [data-theme=contrast]_&:border-[#FF4D5A]',
       },
+      { id: 'teacher-tasks', label: t('nav.teacher_tasks'), icon: 'assignment_add', badge: null },
       { id: 'teacher-gradebook', label: t('nav.teacher_gradebook'), icon: 'menu_book', badge: null },
       { id: 'teacher-contents', label: t('nav.teacher_contents'), icon: 'folder_open', badge: null },
       { id: 'teacher-evaluations', label: t('nav.teacher_evaluations'), icon: 'tune', badge: null },
@@ -49,8 +53,11 @@ export function Sidebar({
         id: 'tasks',
         label: t('nav.tasks'),
         icon: 'assignment_turned_in',
-        badge: null,
+        badge: pendingCount > 0 ? pendingCount : null,
+        badgeColor:
+          'bg-[#FEF3F2] text-[#B42318] dark:bg-[#46191D] dark:text-[#FCA5A5] [data-theme=contrast]_&:bg-[#0D0D0D] [data-theme=contrast]_&:text-[#FF4D5A] [data-theme=contrast]_&:border [data-theme=contrast]_&:border-[#FF4D5A]',
       },
+      { id: 'pending', label: t('nav.pending'), icon: 'pending_actions', badge: null },
       { id: 'expediente', label: t('nav.expediente'), icon: 'history_edu', badge: null },
       { id: 'calendar', label: t('nav.calendar'), icon: 'calendar_month', badge: null },
       { id: 'archived', label: t('nav.archived'), icon: 'archive', badge: null },
@@ -125,7 +132,7 @@ export function Sidebar({
                   {/* Badge de Evaluaciones / Novedades */}
                   {item.badge !== null && (
                     <span
-                      className={`grid min-w-5 h-5 place-items-center rounded-full px-1.5 text-[11px] font-black shrink-0 ${
+                      className={`grid min-w-5 h-5 place-items-center rounded-full px-1.5 text-xs font-black shrink-0 ${
                         item.badgeColor || 'bg-[#F1F5F9] text-[#0F172A]'
                       } ${isCollapsed ? 'absolute -top-1 -right-1' : ''}`}
                     >

@@ -172,10 +172,10 @@ export function InteractionModal({ course, isOpen, onClose }) {
             {/* Formulario de Nueva Publicación */}
             <form className="rounded-[10px] border border-[#dbe3ec] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] bg-white dark:bg-[#16243A] [data-theme=contrast]_&:bg-[#0D0D0D] p-4 space-y-3" onSubmit={handlePostForum}>
               <div>
-                <label className="block text-xs font-bold text-[#172033] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white mb-1">
+                <label htmlFor="fld-interactio-1" className="block text-xs font-bold text-[#172033] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white mb-1">
                   {t('interaction_modal.forum_field_title')}
                 </label>
-                <input
+                <input id="fld-interactio-1"
                   className="w-full rounded-[8px] border border-[#dbe3ec] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] bg-[#f8fafc] dark:bg-[#111B2E] [data-theme=contrast]_&:bg-black p-2 text-xs text-[#172033] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white focus:border-[#075477] dark:focus:border-[#67E8F9] [data-theme=contrast]_&:focus:border-[#FFD400] focus:bg-white dark:focus:bg-[#16243A] [data-theme=contrast]_&:focus:bg-black focus:outline-none"
                   onChange={(e) => setForumTitle(e.target.value)}
                   placeholder="Ej. Duda con configuración de réplicas en PostgreSQL"
@@ -190,13 +190,13 @@ export function InteractionModal({ course, isOpen, onClose }) {
                   <label className="block text-xs font-bold text-[#172033] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white">
                     {t('interaction_modal.forum_field_msg')}
                   </label>
-                  <span className={`text-[11px] font-semibold ${
+                  <span className={`text-xs font-semibold ${
                     forumMessage.length > MAX_CHARS ? 'text-[#c53030] dark:text-[#FCA5A5]' : 'text-[#64748b] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]'
                   }`}>
                     {forumMessage.length} / {MAX_CHARS}
                   </span>
                 </div>
-                <textarea
+                <textarea aria-label="Describe tu consulta con claridad..."
                   className="w-full rounded-[8px] border border-[#dbe3ec] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] bg-[#f8fafc] dark:bg-[#111B2E] [data-theme=contrast]_&:bg-black p-2.5 text-xs text-[#172033] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white focus:border-[#075477] dark:focus:border-[#67E8F9] [data-theme=contrast]_&:focus:border-[#FFD400] focus:bg-white dark:focus:bg-[#16243A] [data-theme=contrast]_&:focus:bg-black focus:outline-none"
                   maxLength={MAX_CHARS}
                   onChange={(e) => setForumMessage(e.target.value)}
@@ -254,7 +254,7 @@ export function InteractionModal({ course, isOpen, onClose }) {
                   >
                     <div>
                       <h5 className="text-xs font-bold text-[#172033] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white">{tItem.title}</h5>
-                      <p className="text-[11px] text-[#64748b] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] mt-0.5">
+                      <p className="text-xs text-[#64748b] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] mt-0.5">
                         Por <strong className="text-[#172033] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-white">{tItem.author}</strong> · {tItem.date}
                       </p>
                     </div>
@@ -263,7 +263,7 @@ export function InteractionModal({ course, isOpen, onClose }) {
                       <Badge size="sm" variant={tItem.status.includes('docente') ? 'success' : 'primary'}>
                         {tItem.status}
                       </Badge>
-                      <span className="inline-flex items-center gap-1 rounded-md bg-[#f1f5f9] dark:bg-[#111B2E] [data-theme=contrast]_&:bg-[#1A1A1A] px-2 py-0.5 text-[11px] font-bold text-[#64748b] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-[#f1f5f9] dark:bg-[#111B2E] [data-theme=contrast]_&:bg-[#1A1A1A] px-2 py-0.5 text-xs font-bold text-[#64748b] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
                         <span className="material-symbols-outlined text-xs">reply</span>
                         {t('interaction_modal.replies_count', { count: tItem.replies })}
                       </span>
@@ -292,10 +292,10 @@ export function InteractionModal({ course, isOpen, onClose }) {
             {/* Formulario de Consulta Privada */}
             <form className="rounded-[10px] border border-[#dbe3ec] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] bg-white dark:bg-[#16243A] [data-theme=contrast]_&:bg-[#0D0D0D] p-4 space-y-3" onSubmit={handleSendDirect}>
               <div>
-                <label className="block text-xs font-bold text-[#172033] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white mb-1">
+                <label htmlFor="fld-interactio-2" className="block text-xs font-bold text-[#172033] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white mb-1">
                   {t('interaction_modal.direct_field_subject')}
                 </label>
-                <input
+                <input id="fld-interactio-2"
                   className="w-full rounded-[8px] border border-[#dbe3ec] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] bg-[#f8fafc] dark:bg-[#111B2E] [data-theme=contrast]_&:bg-black p-2 text-xs text-[#172033] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white focus:border-[#075477] dark:focus:border-[#67E8F9] [data-theme=contrast]_&:focus:border-[#FFD400] focus:bg-white dark:focus:bg-[#16243A] [data-theme=contrast]_&:focus:bg-black focus:outline-none"
                   onChange={(e) => setDirectSubject(e.target.value)}
                   placeholder="Ej. Consulta sobre pauta de evaluación o situación académica personal"
@@ -310,11 +310,11 @@ export function InteractionModal({ course, isOpen, onClose }) {
                   <label className="block text-xs font-bold text-[#172033] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white">
                     {t('interaction_modal.direct_field_msg')}
                   </label>
-                  <span className="text-[11px] font-semibold text-[#64748b] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
+                  <span className="text-xs font-semibold text-[#64748b] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
                     {directMessage.length} / {MAX_CHARS}
                   </span>
                 </div>
-                <textarea
+                <textarea aria-label="Escribe tu mensaje con detalles para el profesor..."
                   className="w-full rounded-[8px] border border-[#dbe3ec] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] bg-[#f8fafc] dark:bg-[#111B2E] [data-theme=contrast]_&:bg-black p-2.5 text-xs text-[#172033] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white focus:border-[#075477] dark:focus:border-[#67E8F9] [data-theme=contrast]_&:focus:border-[#FFD400] focus:bg-white dark:focus:bg-[#16243A] [data-theme=contrast]_&:focus:bg-black focus:outline-none"
                   maxLength={MAX_CHARS}
                   onChange={(e) => setDirectMessage(e.target.value)}
@@ -373,10 +373,10 @@ export function InteractionModal({ course, isOpen, onClose }) {
                         {inq.status}
                       </Badge>
                     </div>
-                    <span className="text-[11px] text-[#64748b] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] block">{t('interaction_modal.sent_date_prefix')} {inq.date}</span>
+                    <span className="text-xs text-[#64748b] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] block">{t('interaction_modal.sent_date_prefix')} {inq.date}</span>
 
                     {inq.response && (
-                      <div className="mt-2 rounded-[8px] border border-[#BBF7D0] dark:border-[#123B30] bg-[#F0FDF4] dark:bg-[#102F46] p-2 text-[11px] text-[#166534] dark:text-[#6EE7B7] [data-theme=contrast]_&:bg-black [data-theme=contrast]_&:border-[#00F084] [data-theme=contrast]_&:text-[#00F084]">
+                      <div className="mt-2 rounded-[8px] border border-[#BBF7D0] dark:border-[#123B30] bg-[#F0FDF4] dark:bg-[#102F46] p-2 text-xs text-[#166534] dark:text-[#6EE7B7] [data-theme=contrast]_&:bg-black [data-theme=contrast]_&:border-[#00F084] [data-theme=contrast]_&:text-[#00F084]">
                         <strong>{t('interaction_modal.teacher_reply_prefix')}</strong> {inq.response}
                       </div>
                     )}

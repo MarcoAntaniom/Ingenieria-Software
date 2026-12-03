@@ -125,7 +125,7 @@ export function SettingsView({ displayName, activeRole }) {
                     {t('settings.id_section_desc')}
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 dark:bg-[#102F46] [data-theme=contrast]_&:bg-black border border-sky-200 dark:border-[#155E75] [data-theme=contrast]_&:border-[#00B7FF] px-2.5 py-1 text-[11px] font-bold text-[#0B5575] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF] self-start sm:self-center shrink-0">
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 dark:bg-[#102F46] [data-theme=contrast]_&:bg-black border border-sky-200 dark:border-[#155E75] [data-theme=contrast]_&:border-[#00B7FF] px-2.5 py-1 text-xs font-bold text-[#0B5575] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF] self-start sm:self-center shrink-0">
                   <span className="material-symbols-outlined text-xs">lock</span>
                   {t('settings.readonly_badge')}
                 </span>
@@ -138,7 +138,7 @@ export function SettingsView({ displayName, activeRole }) {
                 </span>
                 <div>
                   <p className="font-extrabold">{t('settings.readOnlyNotice')}</p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed">
+                  <p className="mt-0.5 text-xs leading-relaxed">
                     {t('settings.readOnlyHelp')}
                   </p>
                 </div>
@@ -150,7 +150,7 @@ export function SettingsView({ displayName, activeRole }) {
                 <div>
                   <label className="flex items-center justify-between text-xs font-bold text-[#0F172A] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-white mb-1.5">
                     <span>{t('settings.field_fullname')}</span>
-                    <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] font-normal flex items-center gap-0.5">
+                    <span className="text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] font-normal flex items-center gap-0.5">
                       <span className="material-symbols-outlined text-xs">lock</span>
                       {t('settings.field_official_tag')}
                     </span>
@@ -169,7 +169,7 @@ export function SettingsView({ displayName, activeRole }) {
                 <div>
                   <label className="flex items-center justify-between text-xs font-bold text-[#0F172A] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-white mb-1.5">
                     <span>{t('settings.field_rut')}</span>
-                    <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] font-normal flex items-center gap-0.5">
+                    <span className="text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] font-normal flex items-center gap-0.5">
                       <span className="material-symbols-outlined text-xs">lock</span>
                       {t('settings.field_official_tag')}
                     </span>
@@ -180,7 +180,7 @@ export function SettingsView({ displayName, activeRole }) {
                     disabled
                     readOnly
                     type="text"
-                    value="20.123.456-7"
+                    value="••.•••.•••-7"
                   />
                 </div>
 
@@ -188,7 +188,7 @@ export function SettingsView({ displayName, activeRole }) {
                 <div>
                   <label className="flex items-center justify-between text-xs font-bold text-[#0F172A] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-white mb-1.5">
                     <span>{t('settings.field_email')}</span>
-                    <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] font-normal flex items-center gap-0.5">
+                    <span className="text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] font-normal flex items-center gap-0.5">
                       <span className="material-symbols-outlined text-xs">lock</span>
                       {t('settings.field_official_tag')}
                     </span>
@@ -207,7 +207,7 @@ export function SettingsView({ displayName, activeRole }) {
                 <div>
                   <label className="flex items-center justify-between text-xs font-bold text-[#0F172A] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-white mb-1.5">
                     <span>{t('settings.field_career')}</span>
-                    <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] font-normal flex items-center gap-0.5">
+                    <span className="text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] font-normal flex items-center gap-0.5">
                       <span className="material-symbols-outlined text-xs">lock</span>
                       {t('settings.field_official_tag')}
                     </span>
@@ -226,7 +226,7 @@ export function SettingsView({ displayName, activeRole }) {
                 <div>
                   <label className="flex items-center justify-between text-xs font-bold text-[#0F172A] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-white mb-1.5">
                     <span>{t('settings.field_study_plan')}</span>
-                    <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] font-normal flex items-center gap-0.5">
+                    <span className="text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] font-normal flex items-center gap-0.5">
                       <span className="material-symbols-outlined text-xs">lock</span>
                       {t('settings.field_official_tag')}
                     </span>
@@ -245,7 +245,7 @@ export function SettingsView({ displayName, activeRole }) {
                 <div>
                   <label className="flex items-center justify-between text-xs font-bold text-[#0F172A] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-white mb-1.5">
                     <span>{t('settings.field_enrollment_num')}</span>
-                    <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] font-normal flex items-center gap-0.5">
+                    <span className="text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] font-normal flex items-center gap-0.5">
                       <span className="material-symbols-outlined text-xs">lock</span>
                       {t('settings.field_official_tag')}
                     </span>
@@ -321,7 +321,7 @@ export function SettingsView({ displayName, activeRole }) {
                           <span className="font-bold text-xs text-[#0F172A] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white block">
                             {item.label}
                           </span>
-                          <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] mt-0.5 block max-w-xl">
+                          <span className="text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] mt-0.5 block max-w-xl">
                             {item.desc}
                           </span>
                         </div>
@@ -354,7 +354,7 @@ export function SettingsView({ displayName, activeRole }) {
               </div>
 
               <div className="pt-2 flex items-center justify-between">
-                <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] flex items-center gap-1.5">
+                <span className="text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-xs text-emerald-600 dark:text-[#6EE7B7]">
                     sync_saved_locally
                   </span>
@@ -382,11 +382,11 @@ export function SettingsView({ displayName, activeRole }) {
                   <span className="font-bold text-xs text-[#0F172A] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white block">
                     {t('settings.notif_daily_summary')}
                   </span>
-                  <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
+                  <span className="text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
                     {t('settings.notif_daily_desc')}
                   </span>
                 </div>
-                <input
+                <input aria-label="Opción"
                   checked={notificationsEmail}
                   className="size-4.5 rounded text-[#0B5575] focus:ring-[#0B5575]"
                   onChange={(e) => setNotificationsEmail(e.target.checked)}
@@ -399,11 +399,11 @@ export function SettingsView({ displayName, activeRole }) {
                   <span className="font-bold text-xs text-[#0F172A] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white block">
                     {t('settings.notif_critical_24h')}
                   </span>
-                  <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
+                  <span className="text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
                     {t('settings.notif_critical_desc')}
                   </span>
                 </div>
-                <input
+                <input aria-label="Opción"
                   checked={notifications24h}
                   className="size-4.5 rounded text-[#0B5575] focus:ring-[#0B5575]"
                   onChange={(e) => setNotifications24h(e.target.checked)}
@@ -416,11 +416,11 @@ export function SettingsView({ displayName, activeRole }) {
                   <span className="font-bold text-xs text-[#0F172A] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white block">
                     {t('settings.notif_forums')}
                   </span>
-                  <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
+                  <span className="text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
                     {t('settings.notif_forums_desc')}
                   </span>
                 </div>
-                <input
+                <input aria-label="Opción"
                   checked={notificationsForums}
                   className="size-4.5 rounded text-[#0B5575] focus:ring-[#0B5575]"
                   onChange={(e) => setNotificationsForums(e.target.checked)}
@@ -457,7 +457,7 @@ export function SettingsView({ displayName, activeRole }) {
                   <span className="font-bold text-xs text-[#0F172A] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white block">
                     {t('settings.two_factor_title')}
                   </span>
-                  <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
+                  <span className="text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
                     {t('settings.two_factor_desc')}
                   </span>
                 </div>
@@ -489,12 +489,12 @@ export function SettingsView({ displayName, activeRole }) {
                       <p className="font-bold text-[#0F172A] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white">
                         Navegador Web Actual · Windows
                       </p>
-                      <p className="text-[10px] text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
+                      <p className="text-xs text-[#64748B] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9]">
                         IP 190.161.42.10 · Santiago, Chile (Sesión en curso)
                       </p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-bold text-emerald-600 dark:text-[#6EE7B7] [data-theme=contrast]_&:text-[#00F084] bg-emerald-50 dark:bg-[#123B30] [data-theme=contrast]_&:bg-black [data-theme=contrast]_&:border [data-theme=contrast]_&:border-[#00F084] px-2 py-0.5 rounded-md">
+                  <span className="text-xs font-bold text-emerald-600 dark:text-[#6EE7B7] [data-theme=contrast]_&:text-[#00F084] bg-emerald-50 dark:bg-[#123B30] [data-theme=contrast]_&:bg-black [data-theme=contrast]_&:border [data-theme=contrast]_&:border-[#00F084] px-2 py-0.5 rounded-md">
                     Activa ahora
                   </span>
                 </div>
@@ -554,7 +554,7 @@ export function SettingsView({ displayName, activeRole }) {
                   >
                     <span className="material-symbols-outlined text-2xl">{th.icon}</span>
                     <span className="font-extrabold">{th.label}</span>
-                    <span className="text-[10px] font-normal opacity-80">{th.desc}</span>
+                    <span className="text-xs font-normal opacity-80">{th.desc}</span>
                   </button>
                 ))}
               </div>
@@ -578,7 +578,7 @@ export function SettingsView({ displayName, activeRole }) {
                     type="button"
                   >
                     <span className="font-extrabold text-sm">{item.native}</span>
-                    <span className="text-[11px] font-normal opacity-80">{item.label}</span>
+                    <span className="text-xs font-normal opacity-80">{item.label}</span>
                   </button>
                 ))}
               </div>

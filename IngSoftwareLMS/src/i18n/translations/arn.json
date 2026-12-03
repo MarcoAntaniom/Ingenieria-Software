@@ -65,7 +65,9 @@
     "admin_enrollment": "Chillkatuwe Eluwün",
     "admin_archive": "Ellkantun ka Afantü",
     "admin_audit": "Inatun Dungu",
-    "admin_settings": "Miyawpeyüm Gülam"
+    "admin_settings": "Miyawpeyüm Gülam",
+    "pending": "Mis Pendientes",
+    "teacher_tasks": "Mis Tareas"
   },
   "dashboard": {
     "title": "Trawün Chillkatun",

@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -79,7 +80,36 @@ class SeccionSerializer(serializers.ModelSerializer):
             'periodo_academico',
             'periodo_academico_id',
             'numero_seccion',
+            'docente_titular_id',
+            'anulada',
+            'anulada_en',
         ]
+        read_only_fields = ['anulada', 'anulada_en']
+
+    # Al crear la seccion el docente titular es obligatorio; no se persiste en Seccion (la vista crea SeccionDocente).
+    docente_titular_id = serializers.PrimaryKeyRelatedField(
+        queryset=PerfilDocente.objects.all(),
+        write_only=True,
+        required=False,
+    )
+
+    def validate(self, attrs):
+        if self.instance is None and not attrs.get('docente_titular_id'):
+            raise serializers.ValidationError(
+                {'docente_titular_id': 'Debes asignar un docente titular a la sección.'}
+            )
+        return attrs
+
+    def create(self, validated_data):
+        docente = validated_data.pop('docente_titular_id')
+        with transaction.atomic():
+            seccion = super().create(validated_data)
+            SeccionDocente.objects.create(seccion=seccion, docente=docente, es_titular=True)
+        return seccion
+
+    def update(self, instance, validated_data):
+        validated_data.pop('docente_titular_id', None)
+        return super().update(instance, validated_data)
 
 
 class SeccionDocenteSerializer(serializers.ModelSerializer):
@@ -195,6 +225,16 @@ class TareaSerializer(serializers.ModelSerializer):
         creando = self.instance is None
         if creando and not attrs.get('seccion'):
             raise serializers.ValidationError({'seccion': 'Debes seleccionar la sección de la tarea.'})
+        seccion_destino = attrs.get('seccion') or getattr(self.instance, 'seccion', None)
+        if seccion_destino is not None and seccion_destino.anulada and (creando or 'seccion' in attrs):
+            raise serializers.ValidationError({'seccion': 'La sección está anulada y no admite nuevas tareas.'})
+        titulo = attrs.get('titulo')
+        if titulo and seccion_destino is not None:
+            repetidas = Tarea.objects.filter(seccion=seccion_destino, titulo__iexact=titulo)
+            if self.instance is not None:
+                repetidas = repetidas.exclude(pk=self.instance.pk)
+            if repetidas.exists():
+                raise serializers.ValidationError({'titulo': 'Ya existe una tarea con este título en la sección.'})
         fecha = attrs.get('fecha_cierre')
         if fecha and (creando or fecha != self.instance.fecha_cierre) and fecha <= timezone.now():
             raise serializers.ValidationError({'fecha_cierre': 'La fecha límite debe ser posterior a la fecha y hora actuales.'})

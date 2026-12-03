@@ -1,0 +1,2286 @@
+[
+ {
+  "app": "usuarios",
+  "model": "Roles",
+  "table": "roles",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "nombre",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 70
+   },
+   {
+    "name": "codigo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": true,
+    "max_length": 30
+   },
+   {
+    "name": "descripcion",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 120
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "usuarios",
+  "model": "Usuarios",
+  "table": "usuarios",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "rut",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": true,
+    "max_length": 12
+   },
+   {
+    "name": "nombres",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 70
+   },
+   {
+    "name": "apellidos",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 70
+   },
+   {
+    "name": "correo_institucional",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": true,
+    "max_length": 100
+   },
+   {
+    "name": "password_hash",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 255
+   },
+   {
+    "name": "rol_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "roles",
+    "on_delete": "RESTRICT"
+   },
+   {
+    "name": "activo",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "creado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "actualizado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "usuarios",
+  "model": "PerfilEstudiante",
+  "table": "perfiles_estudiante",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "usuario_id",
+    "type": "OneToOneField",
+    "pk": false,
+    "null": false,
+    "unique": true,
+    "fk": "usuarios",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "carrera_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "carreras",
+    "on_delete": "RESTRICT"
+   },
+   {
+    "name": "nivel",
+    "type": "IntegerField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "anio_ingreso",
+    "type": "IntegerField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "usuarios",
+  "model": "PerfilDocente",
+  "table": "perfiles_docente",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "usuario_id",
+    "type": "OneToOneField",
+    "pk": false,
+    "null": false,
+    "unique": true,
+    "fk": "usuarios",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "departamento_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "departamentos",
+    "on_delete": "RESTRICT"
+   },
+   {
+    "name": "especialidad",
+    "type": "CharField",
+    "pk": false,
+    "null": true,
+    "unique": false,
+    "max_length": 120
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "academico",
+  "model": "Carrera",
+  "table": "carreras",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "codigo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": true,
+    "max_length": 20
+   },
+   {
+    "name": "nombre_carrera",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 150
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "academico",
+  "model": "Departamento",
+  "table": "departamentos",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "codigo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": true,
+    "max_length": 20
+   },
+   {
+    "name": "nombre",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 100
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "academico",
+  "model": "PeriodoAcademico",
+  "table": "periodos_academicos",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "codigo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": true,
+    "max_length": 20
+   },
+   {
+    "name": "fecha_inicio",
+    "type": "DateField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "fecha_fin",
+    "type": "DateField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "activo",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "academico",
+  "model": "EstadoInscripcion",
+  "table": "estados_inscripcion",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "codigo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": true,
+    "max_length": 20
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "academico",
+  "model": "Asignatura",
+  "table": "asignaturas",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "carrera_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "carreras",
+    "on_delete": "RESTRICT"
+   },
+   {
+    "name": "codigo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": true,
+    "max_length": 20
+   },
+   {
+    "name": "nombre",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 150
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "academico",
+  "model": "Seccion",
+  "table": "secciones",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "asignatura_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "asignaturas",
+    "on_delete": "RESTRICT"
+   },
+   {
+    "name": "periodo_academico_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "periodos_academicos",
+    "on_delete": "RESTRICT"
+   },
+   {
+    "name": "numero_seccion",
+    "type": "IntegerField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "anulada",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "anulada_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   }
+  ],
+  "unique_together": [
+   [
+    "asignatura",
+    "periodo_academico",
+    "numero_seccion"
+   ]
+  ]
+ },
+ {
+  "app": "academico",
+  "model": "SeccionDocente",
+  "table": "secciones_docentes",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "seccion_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "secciones",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "docente_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "perfiles_docente",
+    "on_delete": "RESTRICT"
+   },
+   {
+    "name": "es_titular",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": [
+   [
+    "seccion",
+    "docente"
+   ]
+  ]
+ },
+ {
+  "app": "academico",
+  "model": "Inscripcion",
+  "table": "inscripciones",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "seccion_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "secciones",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "estudiante_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "perfiles_estudiante",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "estado_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "estados_inscripcion",
+    "on_delete": "RESTRICT"
+   },
+   {
+    "name": "creado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": [
+   [
+    "seccion",
+    "estudiante"
+   ]
+  ]
+ },
+ {
+  "app": "academico",
+  "model": "EntregaAcademica",
+  "table": "academico_entregaacademica",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "titulo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 255
+   },
+   {
+    "name": "archivo",
+    "type": "FileField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "fecha_creacion",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "academico",
+  "model": "AnuncioAcademico",
+  "table": "academico_anuncioacademico",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "titulo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 200
+   },
+   {
+    "name": "contenido",
+    "type": "TextField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "autor_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "usuarios",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "fecha_publicacion",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "dirigido_a",
+    "type": "CharField",
+    "pk": false,
+    "null": true,
+    "unique": false,
+    "max_length": 100
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "academico",
+  "model": "Tarea",
+  "table": "academico_tarea",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "titulo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 200
+   },
+   {
+    "name": "descripcion",
+    "type": "TextField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "fecha_cierre",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "permite_atrasados",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "aplica_penalizacion_atraso",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "seccion_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": true,
+    "unique": false,
+    "fk": "secciones",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "creado_por_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": true,
+    "unique": false,
+    "fk": "usuarios",
+    "on_delete": "SET_NULL"
+   },
+   {
+    "name": "creado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "academico",
+  "model": "EntregaTarea",
+  "table": "academico_entregatarea",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "tarea_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "academico_tarea",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "estudiante_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "usuarios",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "archivo",
+    "type": "FileField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "estado",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 15
+   },
+   {
+    "name": "comentario_estudiante",
+    "type": "TextField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "fecha_envio",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "fecha_modificacion",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "fecha_envio_definitivo",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "es_fuera_de_plazo",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "exonerado_penalizacion",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "calificacion_original",
+    "type": "DecimalField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "calificacion_final",
+    "type": "DecimalField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   }
+  ],
+  "unique_together": [
+   [
+    "tarea",
+    "estudiante"
+   ]
+  ]
+ },
+ {
+  "app": "evaluaciones",
+  "model": "Rubrica",
+  "table": "rubricas",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "docente_creador_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "perfiles_docente",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "titulo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 150
+   },
+   {
+    "name": "descripcion",
+    "type": "TextField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "es_plantilla_global",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "creado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "evaluaciones",
+  "model": "CriteriosRubrica",
+  "table": "criterios_rubrica",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "rubrica_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "rubricas",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "titulo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 150
+   },
+   {
+    "name": "descripcion",
+    "type": "TextField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "ponderacion_porcentaje",
+    "type": "DecimalField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "orden",
+    "type": "IntegerField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "evaluaciones",
+  "model": "NivelCriterio",
+  "table": "niveles_criterio",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "criterio_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "criterios_rubrica",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "nombre_nivel",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 60
+   },
+   {
+    "name": "descripcion",
+    "type": "TextField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "puntaje",
+    "type": "DecimalField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "evaluaciones",
+  "model": "Tarea",
+  "table": "tareas",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "seccion_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "secciones",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "rubrica_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": true,
+    "unique": false,
+    "fk": "rubricas",
+    "on_delete": "SET_NULL"
+   },
+   {
+    "name": "titulo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 200
+   },
+   {
+    "name": "instrucciones",
+    "type": "TextField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "fecha_apertura",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "fecha_limite",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "puntaje_maximo",
+    "type": "DecimalField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "permitir_entregas_tardias",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "es_visible",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "creado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "evaluaciones",
+  "model": "EstadoEntrega",
+  "table": "estados_entrega",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "codigo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": true,
+    "max_length": 20
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "evaluaciones",
+  "model": "EntregaTarea",
+  "table": "entregas_tareas",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "tarea_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "tareas",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "estudiante_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "perfiles_estudiante",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "fecha_envio",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "nota_final",
+    "type": "DecimalField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "observaciones_generales",
+    "type": "TextField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "calificado_por_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": true,
+    "unique": false,
+    "fk": "perfiles_docente",
+    "on_delete": "SET_NULL"
+   },
+   {
+    "name": "estado_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "estados_entrega",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "calificado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "evaluaciones",
+  "model": "ArchivoEntrega",
+  "table": "archivos_entrega",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "entrega_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "entregas_tareas",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "archivo_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "archivos",
+    "on_delete": "CASCADE"
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "evaluaciones",
+  "model": "EvaluacionCriterio",
+  "table": "evaluaciones_criterio",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "entrega_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "entregas_tareas",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "criterio_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "criterios_rubrica",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "nivel_seleccionado_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "niveles_criterio",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "puntaje_asignado",
+    "type": "DecimalField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "retroalimentacion",
+    "type": "TextField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "evaluaciones",
+  "model": "Evaluacion",
+  "table": "evaluaciones_evaluacion",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "titulo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 200
+   },
+   {
+    "name": "descripcion",
+    "type": "TextField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "intentos_permitidos",
+    "type": "PositiveIntegerField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "fecha_inicio",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "fecha_cierre",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "evaluaciones",
+  "model": "IntentoEvaluacion",
+  "table": "evaluaciones_intentoevaluacion",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "evaluacion_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "evaluaciones_evaluacion",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "estudiante_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "auth_user",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "numero_intento",
+    "type": "PositiveIntegerField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "fecha_inicio_intento",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "fecha_envio",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "calificacion",
+    "type": "DecimalField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "completado",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "comunicacion",
+  "model": "Anuncio",
+  "table": "anuncios",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "seccion_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "secciones",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "autor_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "usuarios",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "titulo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 200
+   },
+   {
+    "name": "contenido",
+    "type": "TextField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "fijado",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "creado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "comunicacion",
+  "model": "ArchivoAnuncio",
+  "table": "archivos_anuncio",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "anuncio_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "anuncios",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "archivo_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "archivos",
+    "on_delete": "CASCADE"
+   }
+  ],
+  "unique_together": [
+   [
+    "anuncio",
+    "archivo_id"
+   ]
+  ]
+ },
+ {
+  "app": "comunicacion",
+  "model": "Foro",
+  "table": "foros",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "seccion_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "secciones",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "creado_por_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "usuarios",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "titulo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 200
+   },
+   {
+    "name": "descripcion",
+    "type": "TextField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "activo",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "creado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "comunicacion",
+  "model": "TemaForo",
+  "table": "temas_foro",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "foro_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "foros",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "autor_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "usuarios",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "titulo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 200
+   },
+   {
+    "name": "contenido",
+    "type": "TextField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "cerrado",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "creado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "comunicacion",
+  "model": "MensajeForo",
+  "table": "mensajes_foro",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "tema_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "temas_foro",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "autor_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "usuarios",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "mensaje_padre_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": true,
+    "unique": false,
+    "fk": "mensajes_foro",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "contenido",
+    "type": "TextField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "creado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "editado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "comunicacion",
+  "model": "Conversacion",
+  "table": "conversaciones",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "es_grupal",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "titulo",
+    "type": "CharField",
+    "pk": false,
+    "null": true,
+    "unique": false,
+    "max_length": 120
+   },
+   {
+    "name": "creado_por_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "usuarios",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "creado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "comunicacion",
+  "model": "ParticipanteConversacion",
+  "table": "participantes_conversacion",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "conversacion_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "conversaciones",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "usuario_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "usuarios",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "es_administrador",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "unido_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": [
+   [
+    "conversacion",
+    "usuario"
+   ]
+  ]
+ },
+ {
+  "app": "comunicacion",
+  "model": "MensajeDirecto",
+  "table": "mensajes_directos",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "conversacion_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "conversaciones",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "remitente_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "usuarios",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "contenido",
+    "type": "TextField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "enviado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "comunicacion",
+  "model": "LecturaMensaje",
+  "table": "lecturas_mensajes",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "mensaje_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "mensajes_directos",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "usuario_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "usuarios",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "leido_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": [
+   [
+    "mensaje",
+    "usuario"
+   ]
+  ]
+ },
+ {
+  "app": "archivos",
+  "model": "TipoArchivo",
+  "table": "tipos_archivo",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "extension",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": true,
+    "max_length": 10
+   },
+   {
+    "name": "mime_type",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 100
+   },
+   {
+    "name": "tamanio_maximo_bytes",
+    "type": "BigIntegerField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "archivos",
+  "model": "Archivo",
+  "table": "archivos",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "subido_por_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "usuarios",
+    "on_delete": "RESTRICT"
+   },
+   {
+    "name": "tipo_archivo_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "tipos_archivo",
+    "on_delete": "RESTRICT"
+   },
+   {
+    "name": "nombre_original",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 255
+   },
+   {
+    "name": "nombre_almacenamiento",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": true,
+    "max_length": 255
+   },
+   {
+    "name": "url_publica",
+    "type": "TextField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "peso_bytes",
+    "type": "BigIntegerField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "creado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "notificaciones",
+  "model": "TipoNotificacion",
+  "table": "tipos_notificacion",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "codigo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": true,
+    "max_length": 40
+   },
+   {
+    "name": "nombre",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 80
+   },
+   {
+    "name": "descripcion",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 200
+   },
+   {
+    "name": "activo",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "notificaciones",
+  "model": "Notificacion",
+  "table": "notificaciones",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "destinatario_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "usuarios",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "titulo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 200
+   },
+   {
+    "name": "mensaje",
+    "type": "TextField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "tipo_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "tipos_notificacion",
+    "on_delete": "PROTECT"
+   },
+   {
+    "name": "datos",
+    "type": "JSONField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "leida",
+    "type": "BooleanField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "creada_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "leida_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "notificaciones",
+  "model": "EventoNotificacion",
+  "table": "eventos_notificacion",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "notificacion_id",
+    "type": "OneToOneField",
+    "pk": false,
+    "null": false,
+    "unique": true,
+    "fk": "notificaciones",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "estado",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 12
+   },
+   {
+    "name": "intentos",
+    "type": "PositiveIntegerField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "disponible_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "bloqueo_hasta",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "token_bloqueo",
+    "type": "UUIDField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "ultimo_error",
+    "type": "TextField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "creado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "enviado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ },
+ {
+  "app": "notificaciones",
+  "model": "SolicitudNotificacion",
+  "table": "solicitudes_notificacion",
+  "fields": [
+   {
+    "name": "id",
+    "type": "BigAutoField",
+    "pk": true,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "seccion_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "secciones",
+    "on_delete": "CASCADE"
+   },
+   {
+    "name": "excluido_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": true,
+    "unique": false,
+    "fk": "usuarios",
+    "on_delete": "SET_NULL"
+   },
+   {
+    "name": "tipo_id",
+    "type": "ForeignKey",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "fk": "tipos_notificacion",
+    "on_delete": "PROTECT"
+   },
+   {
+    "name": "titulo",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 200
+   },
+   {
+    "name": "mensaje",
+    "type": "TextField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "datos",
+    "type": "JSONField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "ultimo_destinatario_id",
+    "type": "PositiveBigIntegerField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "estado",
+    "type": "CharField",
+    "pk": false,
+    "null": false,
+    "unique": false,
+    "max_length": 12
+   },
+   {
+    "name": "intentos",
+    "type": "PositiveIntegerField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "disponible_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "bloqueo_hasta",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "token_bloqueo",
+    "type": "UUIDField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   },
+   {
+    "name": "ultimo_error",
+    "type": "TextField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "creado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": false,
+    "unique": false
+   },
+   {
+    "name": "completado_en",
+    "type": "DateTimeField",
+    "pk": false,
+    "null": true,
+    "unique": false
+   }
+  ],
+  "unique_together": []
+ }
+]

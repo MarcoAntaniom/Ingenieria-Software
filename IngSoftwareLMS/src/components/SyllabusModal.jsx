@@ -74,7 +74,7 @@ export function SyllabusModal({ course, isOpen, onClose }) {
                 : t('syllabus_modal.download_pdf')}
             </Button>
             {downloadSuccess && (
-              <span className="text-[11px] font-bold text-[#16856a] flex items-center gap-1">
+              <span className="text-xs font-bold text-[#16856a] flex items-center gap-1">
                 <span className="material-symbols-outlined text-sm">check_circle</span>
                 {t('syllabus_modal.download_success')}
               </span>
@@ -99,7 +99,7 @@ export function SyllabusModal({ course, isOpen, onClose }) {
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#172033] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white">
               {t('syllabus_modal.grading_scheme')}
             </h3>
-            <span className="text-[11px] font-bold text-[#075477] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF]">{t('syllabus_modal.grading_scale')}</span>
+            <span className="text-xs font-bold text-[#075477] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF]">{t('syllabus_modal.grading_scale')}</span>
           </div>
 
           {/* Barra segmentada horizontal */}
@@ -147,12 +147,12 @@ export function SyllabusModal({ course, isOpen, onClose }) {
                     type="button"
                   >
                     <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                      <span className="grid size-6 place-items-center rounded-full bg-[#E8F3F8] dark:bg-[#102F46] [data-theme=contrast]_&:bg-[#1A1A1A] text-[11px] font-extrabold text-[#075477] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF] shrink-0">
+                      <span className="grid size-6 place-items-center rounded-full bg-[#E8F3F8] dark:bg-[#102F46] [data-theme=contrast]_&:bg-[#1A1A1A] text-xs font-extrabold text-[#075477] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF] shrink-0">
                         {u.unit}
                       </span>
                       <div className="min-w-0">
                         <h4 className="text-xs font-bold text-[#172033] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white truncate">{u.title}</h4>
-                        <p className="text-[11px] text-[#64748b] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] truncate mt-0.5">{u.summary}</p>
+                        <p className="text-xs text-[#64748b] dark:text-[#94A3B8] [data-theme=contrast]_&:text-[#D9D9D9] truncate mt-0.5">{u.summary}</p>
                       </div>
                     </div>
                     <span className="material-symbols-outlined text-lg text-[#64748b] dark:text-[#94A3B8] [data-theme=contrast]_&:text-white transition-transform duration-200 shrink-0">
@@ -164,21 +164,21 @@ export function SyllabusModal({ course, isOpen, onClose }) {
                   {isExpanded && (
                     <div className="border-t border-[#dbe3ec] dark:border-[#2A3A52] [data-theme=contrast]_&:border-[#A6A6A6] bg-[#f8fafc] dark:bg-[#111B2E] [data-theme=contrast]_&:bg-black p-3.5 space-y-2.5 text-xs">
                       <div>
-                        <span className="font-bold text-[#075477] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF] block text-[11px] uppercase tracking-wide">
+                        <span className="font-bold text-[#075477] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF] block text-xs uppercase tracking-wide">
                           {t('syllabus_modal.learning_outcomes')}
                         </span>
                         <p className="text-[#172033] dark:text-[#F8FAFC] [data-theme=contrast]_&:text-white mt-0.5 leading-relaxed">{u.learningOutcomes}</p>
                       </div>
 
                       <div>
-                        <span className="font-bold text-[#075477] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF] block text-[11px] uppercase tracking-wide">
+                        <span className="font-bold text-[#075477] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF] block text-xs uppercase tracking-wide">
                           {t('syllabus_modal.main_contents')}
                         </span>
                         <p className="text-[#64748b] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-[#D9D9D9] mt-0.5 leading-relaxed">{u.contents}</p>
                       </div>
 
                       <div>
-                        <span className="font-bold text-[#075477] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF] block text-[11px] uppercase tracking-wide">
+                        <span className="font-bold text-[#075477] dark:text-[#67E8F9] [data-theme=contrast]_&:text-[#00B7FF] block text-xs uppercase tracking-wide">
                           {t('syllabus_modal.eval_activities')}
                         </span>
                         <p className="text-[#64748b] dark:text-[#CBD5E1] [data-theme=contrast]_&:text-[#D9D9D9] mt-0.5 leading-relaxed">{u.activities}</p>

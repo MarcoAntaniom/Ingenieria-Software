@@ -65,7 +65,9 @@
     "admin_enrollment": "Matrícula y Asignación",
     "admin_archive": "Archivo y Cierre",
     "admin_audit": "Auditoría y Logs",
-    "admin_settings": "Parámetros del Sistema"
+    "admin_settings": "Parámetros del Sistema",
+    "pending": "Mis Pendientes",
+    "teacher_tasks": "Mis Tareas"
   },
   "dashboard": {
     "title": "Panel Central de Clases",

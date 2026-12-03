@@ -121,7 +121,7 @@ export function LoginForm() {
           <span className="text-sm font-bold tracking-tight text-[#0B4F6C] leading-tight">
             Campus Virtual LMS
           </span>
-          <span className="text-[11px] font-medium text-[#64748B]">Universidad</span>
+          <span className="text-xs font-medium text-[#64748B]">Universidad</span>
         </div>
       </div>
 
@@ -342,7 +342,7 @@ export function LoginForm() {
       {/* Cuentas de Demostración para Evaluación Rápida */}
       <div className="mt-3.5 pt-3 border-t border-[#F1F5F9]">
         <details className="group">
-          <summary className="flex items-center justify-center gap-1.5 cursor-pointer text-[11px] font-medium text-[#64748B] hover:text-[#0B4F6C] transition-colors select-none py-1">
+          <summary className="flex items-center justify-center gap-1.5 cursor-pointer text-xs font-medium text-[#64748B] hover:text-[#0B4F6C] transition-colors select-none py-1">
             <span aria-hidden="true" className="material-symbols-outlined text-xs group-open:rotate-180 transition-transform">
               tune
             </span>
@@ -350,7 +350,7 @@ export function LoginForm() {
           </summary>
           <div className="mt-2 flex flex-wrap justify-center gap-1.5">
             <button
-              className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-[11px] font-medium text-[#475569] hover:border-[#0B4F6C] hover:text-[#0B4F6C] transition disabled:opacity-50"
+              className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-xs font-medium text-[#475569] hover:border-[#0B4F6C] hover:text-[#0B4F6C] transition disabled:opacity-50"
               disabled={isSubmitting}
               onClick={() =>
                 handleFillCredentials('estudiante@universidad.cl', 'estudiante123')
@@ -360,7 +360,7 @@ export function LoginForm() {
               Estudiante
             </button>
             <button
-              className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-[11px] font-medium text-[#475569] hover:border-[#0B4F6C] hover:text-[#0B4F6C] transition disabled:opacity-50"
+              className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-xs font-medium text-[#475569] hover:border-[#0B4F6C] hover:text-[#0B4F6C] transition disabled:opacity-50"
               disabled={isSubmitting}
               onClick={() =>
                 handleFillCredentials('m.hernandez@universidad.cl', 'docente123')
@@ -370,7 +370,7 @@ export function LoginForm() {
               Docente
             </button>
             <button
-              className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-[11px] font-medium text-[#475569] hover:border-[#0B4F6C] hover:text-[#0B4F6C] transition disabled:opacity-50"
+              className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-xs font-medium text-[#475569] hover:border-[#0B4F6C] hover:text-[#0B4F6C] transition disabled:opacity-50"
               disabled={isSubmitting}
               onClick={() =>
                 handleFillCredentials('admin@universidad.cl', 'admin123')

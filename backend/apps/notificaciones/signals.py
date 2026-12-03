@@ -2,6 +2,7 @@ from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
 from apps.comunicacion.models import Anuncio, MensajeDirecto, MensajeForo, TemaForo
+from apps.academico.models import EntregaTarea as EntregaTareaAcademica, Tarea as TareaAcademica
 from apps.evaluaciones.models import EntregaTarea, Tarea
 
 from .services import crear_notificaciones, programar_notificaciones_seccion
@@ -125,4 +126,39 @@ def notificar_mensaje_directo(sender, instance, created, **kwargs):
         mensaje=f'{instance.remitente.nombres} {instance.remitente.apellidos} te envió un mensaje.',
         tipo='comunicacion',
         datos={'conversacion_id': instance.conversacion_id, 'mensaje_id': instance.pk},
+    )
+
+
+@receiver(post_save, sender=TareaAcademica, dispatch_uid='notificaciones_tarea_academico')
+def notificar_tarea_academico(sender, instance, created, **kwargs):
+    if not created or instance.seccion_id is None:
+        return
+    _notificar_inscritos(
+        instance.seccion_id,
+        instance.creado_por_id,
+        titulo=instance.titulo,
+        mensaje='Hay una nueva tarea disponible en tu sección.',
+        tipo='evaluacion',
+        datos={'tarea_id': instance.pk, 'seccion_id': instance.seccion_id},
+    )
+
+
+@receiver(pre_save, sender=EntregaTareaAcademica, dispatch_uid='notificaciones_calificacion_academico_pre_save')
+def registrar_calificacion_anterior_academico(sender, instance, **kwargs):
+    instance._notificacion_calificacion_anterior = (
+        sender.objects.filter(pk=instance.pk).values_list('calificacion_final', flat=True).first() if instance.pk else None
+    )
+
+
+@receiver(post_save, sender=EntregaTareaAcademica, dispatch_uid='notificaciones_calificacion_academico')
+def notificar_calificacion_academico(sender, instance, created, **kwargs):
+    anterior = getattr(instance, '_notificacion_calificacion_anterior', None)
+    if instance.calificacion_final is None or anterior == instance.calificacion_final:
+        return
+    crear_notificaciones(
+        [instance.estudiante_id],
+        titulo=f'Calificación publicada: {instance.tarea.titulo}',
+        mensaje='Tu entrega ya fue calificada.',
+        tipo='evaluacion',
+        datos={'entrega_id': instance.pk, 'tarea_id': instance.tarea_id},
     )
