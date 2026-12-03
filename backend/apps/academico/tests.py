@@ -17,3 +17,176 @@ class AcademicApiEndpointTests(SimpleTestCase):
         for endpoint_path in endpoint_paths:
             with self.subTest(endpoint_path=endpoint_path):
                 self.assertIsNotNone(resolve(endpoint_path))
+from django.test import TestCase
+from django.utils import timezone
+from apps.academico.models import Carrera, PeriodoAcademico, Asignatura, Seccion
+
+class AcademicoModelTests(TestCase):
+    def setUp(self):
+        self.carrera = Carrera.objects.create(
+            codigo='INF-2023',
+            nombre_carrera='Ingeniería Civil en Informática'
+        )
+        self.periodo = PeriodoAcademico.objects.create(
+            codigo='2026-1',
+            fecha_inicio=timezone.now().date(),
+            fecha_fin=timezone.now().date(),
+            activo=True
+        )
+        self.asignatura = Asignatura.objects.create(
+            codigo='INF-321',
+            nombre='Ingeniería de Software y Arquitectura',
+            carrera=self.carrera
+        )
+
+    def test_asignatura_creation(self):
+        self.assertEqual(str(self.asignatura), 'Ingeniería de Software y Arquitectura (INF-321)')
+        self.assertEqual(self.asignatura.codigo, 'INF-321')
+
+    def test_seccion_creation(self):
+        seccion = Seccion.objects.create(
+            asignatura=self.asignatura,
+            periodo_academico=self.periodo,
+            numero_seccion=1
+        )
+        self.assertEqual(seccion.numero_seccion, 1)
+        self.assertEqual(seccion.asignatura.codigo, 'INF-321')
+        self.assertEqual(str(seccion), 'INF-321 - Sec. 1 (2026-1)')
+
+
+
+# --- Crear tarea (docente) y entregar tarea (estudiante) ---
+from datetime import timedelta  # noqa: E402
+
+from django.core.files.uploadedfile import SimpleUploadedFile  # noqa: E402
+from django.test import override_settings  # noqa: E402
+from rest_framework.test import APIClient  # noqa: E402
+
+from apps.academico.models import Departamento, EstadoInscripcion, Inscripcion, Tarea  # noqa: E402
+from apps.usuarios.models import PerfilDocente, PerfilEstudiante, Roles, Usuarios  # noqa: E402
+
+MEMORY_STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
+
+
+@override_settings(STORAGES=MEMORY_STORAGES)
+class TareaEntregaFlowTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        hoy = timezone.now().date()
+        cls.carrera = Carrera.objects.create(codigo='INF', nombre_carrera='Informática')
+        cls.depto = Departamento.objects.create(codigo='DI', nombre='Informática')
+        cls.periodo = PeriodoAcademico.objects.create(codigo='2026-2', fecha_inicio=hoy, fecha_fin=hoy, activo=True)
+        cls.asignatura = Asignatura.objects.create(carrera=cls.carrera, codigo='INF-321', nombre='Ingeniería de Software')
+        cls.seccion = Seccion.objects.create(asignatura=cls.asignatura, periodo_academico=cls.periodo, numero_seccion=1)
+        cls.otra_seccion = Seccion.objects.create(asignatura=cls.asignatura, periodo_academico=cls.periodo, numero_seccion=2)
+
+        roles = {c: Roles.objects.create(nombre=c.title(), codigo=c, descripcion=c) for c in ('ADMIN', 'DOCENTE', 'ESTUDIANTE')}
+
+        def usuario(rut, correo, rol):
+            return Usuarios.objects.create(rut=rut, nombres='Nombre', apellidos=rol, correo_institucional=correo, password_hash='x', rol=roles[rol])
+
+        cls.docente = usuario('1-9', 'doc@u.cl', 'DOCENTE')
+        cls.otro_docente = usuario('2-7', 'doc2@u.cl', 'DOCENTE')
+        cls.estudiante = usuario('3-5', 'est@u.cl', 'ESTUDIANTE')
+        cls.ajeno = usuario('4-3', 'ajeno@u.cl', 'ESTUDIANTE')
+        pd = PerfilDocente.objects.create(usuario=cls.docente, departamento=cls.depto)
+        PerfilDocente.objects.create(usuario=cls.otro_docente, departamento=cls.depto)
+        pe = PerfilEstudiante.objects.create(usuario=cls.estudiante, carrera=cls.carrera, nivel=5, anio_ingreso=2023)
+        PerfilEstudiante.objects.create(usuario=cls.ajeno, carrera=cls.carrera, nivel=5, anio_ingreso=2023)
+        SeccionDocente.objects.create(seccion=cls.seccion, docente=pd)
+        estado = EstadoInscripcion.objects.create(codigo='EN_CURSO')
+        Inscripcion.objects.create(seccion=cls.seccion, estudiante=pe, estado=estado)
+
+    def client_for(self, user):
+        client = APIClient()
+        client.force_authenticate(user=user)
+        return client
+
+    def payload(self, **extra):
+        data = {
+            'titulo': 'Hito 2',
+            'descripcion': 'Entrega en ZIP',
+            'fecha_cierre': (timezone.now() + timedelta(days=3)).isoformat(),
+            'permite_atrasados': False,
+            'seccion': self.seccion.id,
+        }
+        data.update(extra)
+        return data
+
+    def test_docente_crea_tarea_en_su_seccion(self):
+        r = self.client_for(self.docente).post('/api/v1/academico/tareas/', self.payload(), format='json')
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual(Tarea.objects.get().creado_por_id, self.docente.id)
+
+    def test_estudiante_no_puede_crear_tarea(self):
+        r = self.client_for(self.estudiante).post('/api/v1/academico/tareas/', self.payload(), format='json')
+        self.assertEqual(r.status_code, 403)
+
+    def test_docente_no_crea_en_seccion_ajena(self):
+        r = self.client_for(self.docente).post('/api/v1/academico/tareas/', self.payload(seccion=self.otra_seccion.id), format='json')
+        self.assertEqual(r.status_code, 403)
+
+    def test_validaciones_de_tarea(self):
+        c = self.client_for(self.docente)
+        pasado = (timezone.now() - timedelta(days=1)).isoformat()
+        self.assertEqual(c.post('/api/v1/academico/tareas/', self.payload(fecha_cierre=pasado), format='json').status_code, 400)
+        self.assertEqual(c.post('/api/v1/academico/tareas/', self.payload(seccion=None), format='json').status_code, 400)
+        self.assertEqual(c.post('/api/v1/academico/tareas/', self.payload(titulo=' a '), format='json').status_code, 400)
+        r = c.post('/api/v1/academico/tareas/', self.payload(aplica_penalizacion_atraso=True), format='json')
+        self.assertEqual(r.status_code, 400)
+
+    def test_estudiante_solo_ve_tareas_de_su_seccion(self):
+        self.client_for(self.docente).post('/api/v1/academico/tareas/', self.payload(), format='json')
+        propias = self.client_for(self.estudiante).get('/api/v1/academico/tareas/')
+        ajenas = self.client_for(self.ajeno).get('/api/v1/academico/tareas/')
+        self.assertEqual(propias.data['count'], 1)
+        self.assertEqual(ajenas.data['count'], 0)
+
+    def test_flujo_completo_de_entrega(self):
+        tarea = self.client_for(self.docente).post('/api/v1/academico/tareas/', self.payload(), format='json').data
+        est = self.client_for(self.estudiante)
+
+        pend = est.get('/api/v1/academico/entregas-tareas/mis-pendientes/')
+        self.assertEqual([t['tarea_id'] for t in pend.data], [tarea['id']])
+
+        sin_archivo = est.post(f"/api/v1/academico/entregas-tareas/guardar-borrador/", {'tarea': tarea['id']}, format='multipart')
+        self.assertEqual(sin_archivo.status_code, 200)
+        entrega_id = sin_archivo.data['id']
+        self.assertEqual(est.post(f'/api/v1/academico/entregas-tareas/{entrega_id}/confirmar-envio/').status_code, 400)
+
+        malo = SimpleUploadedFile('virus.exe', b'x')
+        self.assertEqual(est.post('/api/v1/academico/entregas-tareas/guardar-borrador/', {'tarea': tarea['id'], 'archivo': malo}, format='multipart').status_code, 400)
+
+        bueno = SimpleUploadedFile('informe.pdf', b'%PDF-1.4 test', content_type='application/pdf')
+        ok = est.post('/api/v1/academico/entregas-tareas/guardar-borrador/', {'tarea': tarea['id'], 'archivo': bueno}, format='multipart')
+        self.assertEqual(ok.status_code, 200, ok.data)
+
+        env = est.post(f'/api/v1/academico/entregas-tareas/{entrega_id}/confirmar-envio/')
+        self.assertEqual(env.status_code, 200, env.data)
+        self.assertEqual(env.data['comprobante']['estado'], 'ENVIADO')
+
+        # Ya enviada: no admite más cambios ni aparece como pendiente
+        otra = SimpleUploadedFile('otro.pdf', b'%PDF', content_type='application/pdf')
+        self.assertEqual(est.post('/api/v1/academico/entregas-tareas/guardar-borrador/', {'tarea': tarea['id'], 'archivo': otra}, format='multipart').status_code, 400)
+        self.assertEqual(est.get('/api/v1/academico/entregas-tareas/mis-pendientes/').data, [])
+
+    def test_estudiante_ajeno_no_puede_entregar(self):
+        tarea = self.client_for(self.docente).post('/api/v1/academico/tareas/', self.payload(), format='json').data
+        r = self.client_for(self.ajeno).post('/api/v1/academico/entregas-tareas/guardar-borrador/', {'tarea': tarea['id']}, format='multipart')
+        self.assertEqual(r.status_code, 400)
+
+    def test_no_se_puede_editar_la_entrega_directamente(self):
+        tarea = self.client_for(self.docente).post('/api/v1/academico/tareas/', self.payload(), format='json').data
+        est = self.client_for(self.estudiante)
+        entrega_id = est.post('/api/v1/academico/entregas-tareas/guardar-borrador/', {'tarea': tarea['id']}, format='multipart').data['id']
+        r = est.patch(f'/api/v1/academico/entregas-tareas/{entrega_id}/', {'calificacion_final': '7.0'}, format='json')
+        self.assertEqual(r.status_code, 405)
+
+    def test_no_se_elimina_tarea_con_entregas(self):
+        docente = self.client_for(self.docente)
+        tarea = docente.post('/api/v1/academico/tareas/', self.payload(), format='json').data
+        self.client_for(self.estudiante).post('/api/v1/academico/entregas-tareas/guardar-borrador/', {'tarea': tarea['id']}, format='multipart')
+        self.assertEqual(docente.delete(f"/api/v1/academico/tareas/{tarea['id']}/").status_code, 409)

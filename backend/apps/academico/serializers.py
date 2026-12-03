@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import serializers
 
 from apps.usuarios.models import PerfilDocente, PerfilEstudiante
@@ -154,6 +155,14 @@ class AnuncioAcademicoSerializer(serializers.ModelSerializer):
 # --- SERIALIZADORES PARA TAREAS Y ENTREGAS CON BORRADOR ---
 
 class TareaSerializer(serializers.ModelSerializer):
+    seccion = serializers.PrimaryKeyRelatedField(
+        queryset=Seccion.objects.all(),
+        required=False,
+        allow_null=True,
+    )
+    curso = serializers.SerializerMethodField()
+    creado_por = serializers.StringRelatedField(read_only=True)
+
     class Meta:
         model = Tarea
         fields = [
@@ -163,7 +172,39 @@ class TareaSerializer(serializers.ModelSerializer):
             'fecha_cierre',
             'permite_atrasados',
             'aplica_penalizacion_atraso',
+            'seccion',
+            'curso',
+            'creado_por',
+            'creado_en',
         ]
+        read_only_fields = ['creado_por', 'creado_en']
+
+    def get_curso(self, obj):
+        seccion = obj.seccion
+        if seccion is None:
+            return None
+        return f'{seccion.asignatura.codigo} · {seccion.asignatura.nombre} · Sec. {seccion.numero_seccion}'
+
+    def validate_titulo(self, value):
+        value = (value or '').strip()
+        if len(value) < 3:
+            raise serializers.ValidationError('El título debe tener al menos 3 caracteres.')
+        return value
+
+    def validate(self, attrs):
+        creando = self.instance is None
+        if creando and not attrs.get('seccion'):
+            raise serializers.ValidationError({'seccion': 'Debes seleccionar la sección de la tarea.'})
+        fecha = attrs.get('fecha_cierre')
+        if fecha and (creando or fecha != self.instance.fecha_cierre) and fecha <= timezone.now():
+            raise serializers.ValidationError({'fecha_cierre': 'La fecha límite debe ser posterior a la fecha y hora actuales.'})
+        if attrs.get('aplica_penalizacion_atraso') and not attrs.get(
+            'permite_atrasados', getattr(self.instance, 'permite_atrasados', False)
+        ):
+            raise serializers.ValidationError(
+                {'aplica_penalizacion_atraso': 'La penalización solo aplica si se permiten entregas fuera de plazo.'}
+            )
+        return attrs
 
 
 class EntregaTareaSerializer(serializers.ModelSerializer):
@@ -197,7 +238,11 @@ class EntregaTareaSerializer(serializers.ModelSerializer):
             'fecha_envio',
             'fecha_modificacion', 
             'fecha_envio_definitivo', 
-            'es_fuera_de_plazo'
+            'es_fuera_de_plazo',
+            'tarea',
+            'exonerado_penalizacion',
+            'calificacion_original',
+            'calificacion_final',
         ]
 
 def validate(self, data):

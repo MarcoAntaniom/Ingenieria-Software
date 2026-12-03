@@ -1,8 +1,15 @@
 from django.shortcuts import render
+from django.utils import timezone
 from rest_framework import status, viewsets, generics, permissions
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Q
+
+from apps.usuarios.permissions import es_admin, es_docente, es_estudiante
+from .validators import validar_tamanio_archivo, validador_extensiones
 
 from .models import (
     AnuncioAcademico,
@@ -33,6 +40,7 @@ from .serializers import (
     EntregaTareaSerializer,
 )
 from .services import (
+    docente_imparte_seccion,
     guardar_borrador_entrega, 
     confirmar_envio_definitivo, 
     cambiar_estado_revision, 
@@ -67,16 +75,94 @@ class AnuncioAcademicoDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
 
+class EsDocenteOAdministradorParaEscribir(permissions.BasePermission):
+    """Lectura para cualquier usuario autenticado; escritura solo docentes y administradores."""
+    message = 'Solo docentes o administradores pueden crear o modificar tareas.'
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not (user and user.is_authenticated):
+            return False
+        if request.method in permissions.SAFE_METHODS:
+            return True
+        return es_docente(user) or es_admin(user)
+
+
+def tareas_visibles(user):
+    """Tareas que el usuario puede ver según su rol (el servidor es la autoridad)."""
+    qs = Tarea.objects.select_related('seccion__asignatura', 'creado_por').order_by('fecha_cierre', 'id')
+    if es_admin(user):
+        return qs
+    if es_docente(user):
+        perfil = getattr(user, 'perfil_docente', None)
+        if perfil is None:
+            return qs.none()
+        return qs.filter(seccion__docentes_asignados__docente=perfil).distinct()
+    perfil = getattr(user, 'perfil_estudiante', None)
+    if perfil is None:
+        return qs.none()
+    return qs.filter(seccion__inscripciones__estudiante=perfil).distinct()
+
+
 class TareaListCreateView(generics.ListCreateAPIView):
-    queryset = Tarea.objects.all().order_by('id')
     serializer_class = TareaSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [EsDocenteOAdministradorParaEscribir]
+
+    def get_queryset(self):
+        qs = tareas_visibles(self.request.user)
+        seccion = self.request.query_params.get('seccion')
+        if seccion and seccion.isdigit():
+            qs = qs.filter(seccion_id=int(seccion))
+        return qs
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        seccion = serializer.validated_data.get('seccion')
+        if not es_admin(user) and not docente_imparte_seccion(user, seccion.id):
+            raise PermissionDenied('Solo puedes crear tareas en secciones que impartes.')
+        serializer.save(creado_por=user)
 
 
 class TareaDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = Tarea.objects.all()
     serializer_class = TareaSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [EsDocenteOAdministradorParaEscribir]
+
+    def get_queryset(self):
+        return tareas_visibles(self.request.user)
+
+    def perform_update(self, serializer):
+        user = self.request.user
+        seccion = serializer.validated_data.get('seccion', serializer.instance.seccion)
+        if seccion is not None and not es_admin(user) and not docente_imparte_seccion(user, seccion.id):
+            raise PermissionDenied('Solo puedes asignar tareas a secciones que impartes.')
+        serializer.save()
+
+    def destroy(self, request, *args, **kwargs):
+        tarea = self.get_object()
+        if tarea.entregas.exists():
+            return Response(
+                {'error': 'No se puede eliminar una tarea que ya tiene entregas de estudiantes.'},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return super().destroy(request, *args, **kwargs)
+
+
+class MisSeccionesView(generics.ListAPIView):
+    """Secciones del usuario: las que imparte el docente, las inscritas del estudiante o todas (admin)."""
+    serializer_class = SeccionSerializer
+    permission_classes = [IsAuthenticated]
+    pagination_class = None
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = Seccion.objects.select_related('asignatura', 'periodo_academico').order_by('-periodo_academico__activo', 'asignatura__codigo', 'numero_seccion')
+        if es_admin(user):
+            return qs
+        if es_docente(user):
+            perfil = getattr(user, 'perfil_docente', None)
+            return qs.filter(docentes_asignados__docente=perfil).distinct() if perfil else qs.none()
+        perfil = getattr(user, 'perfil_estudiante', None)
+        return qs.filter(inscripciones__estudiante=perfil).distinct() if perfil else qs.none()
 
 
 class CarreraListCreateView(generics.ListCreateAPIView):
@@ -206,114 +292,147 @@ class InscripcionDetailView(generics.RetrieveUpdateDestroyAPIView):
         return qs.all()
 
 
+def _mensaje_error(exc):
+    if isinstance(exc, DjangoValidationError):
+        return ' '.join(exc.messages)
+    return str(exc)
+
+
+def _nombre_completo(user):
+    return f'{getattr(user, "nombres", "")} {getattr(user, "apellidos", "")}'.strip() or str(user)
+
+
+def _puede_gestionar_entrega(user, entrega):
+    if es_admin(user):
+        return True
+    return es_docente(user) and docente_imparte_seccion(user, entrega.tarea.seccion_id)
+
+
 class EntregaTareaViewSet(viewsets.ModelViewSet):
+    """Entregas de tareas. Solo lectura + acciones; la edición directa está deshabilitada."""
     serializer_class = EntregaTareaSerializer
     permission_classes = [IsAuthenticated]
+    http_method_names = ['get', 'post', 'head', 'options']
 
     def get_queryset(self):
         user = self.request.user
-        # Si el usuario es docente, permitirle ver las entregas de sus secciones asignadas
-        if hasattr(user, 'perfil_docente') or SeccionDocente.objects.filter(docente=user).exists():
-            return EntregaTarea.objects.all()
+        qs = EntregaTarea.objects.select_related('tarea__seccion__asignatura').order_by('-fecha_modificacion')
+        if es_admin(user):
+            return qs
+        if es_docente(user):
+            perfil = getattr(user, 'perfil_docente', None)
+            if perfil is None:
+                return qs.none()
+            return qs.filter(tarea__seccion__docentes_asignados__docente=perfil).distinct()
         # Los estudiantes solo ven sus propias entregas/borradores
-        return EntregaTarea.objects.filter(estudiante=user)
+        return qs.filter(estudiante=user)
+
+    def create(self, request, *args, **kwargs):
+        return Response(
+            {'error': 'Usa guardar-borrador para crear o actualizar una entrega.'},
+            status=status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
 
     @action(detail=False, methods=['post'], url_path='guardar-borrador')
     def guardar_borrador(self, request):
+        if not es_estudiante(request.user):
+            raise PermissionDenied('Solo los estudiantes pueden entregar tareas.')
         tarea_id = request.data.get('tarea')
         archivo = request.FILES.get('archivo')
         comentario = request.data.get('comentario_estudiante', '')
 
+        if not tarea_id:
+            return Response({'tarea': 'Debes indicar la tarea.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
+            if archivo:
+                validador_extensiones(archivo)
+                validar_tamanio_archivo(archivo)
             borrador = guardar_borrador_entrega(
-                tarea_id=tarea_id,
+                tarea=tarea_id,
                 estudiante=request.user,
                 archivo=archivo,
-                comentario=comentario
+                comentario=comentario,
             )
-            serializer = self.get_serializer(borrador)
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except DjangoValidationError as e:
+            return Response({'error': _mensaje_error(e), 'archivo': _mensaje_error(e) if archivo else None}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(self.get_serializer(borrador).data, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=['post'], url_path='confirmar-envio')
     def confirmar_envio(self, request, pk=None):
+        if not es_estudiante(request.user):
+            raise PermissionDenied('Solo los estudiantes pueden entregar tareas.')
         try:
             entrega = confirmar_envio_definitivo(entrega_id=pk, estudiante=request.user)
-            
-            # Estructura del Comprobante con Timestamp para el Frontend / Estudiante
-            comprobante = {
-                "mensaje": "¡Entrega definitiva realizada con éxito!",
-                "comprobante": {
-                    "id_entrega": entrega.id,
-                    "tarea": entrega.tarea.titulo,
-                    "estudiante": request.user.get_full_name() or request.user.username,
-                    "archivo": entrega.archivo.name if entrega.archivo else None,
-                    "estado": entrega.estado,
-                    "timestamp_oficial": entrega.fecha_envio_definitivo.isoformat(), # Marca de tiempo exacta
-                    "es_fuera_de_plazo": entrega.es_fuera_de_plazo
-                }
-            }
-            return Response(comprobante, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except DjangoValidationError as e:
+            return Response({'error': _mensaje_error(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Comprobante con marca de tiempo oficial para el estudiante
+        comprobante = {
+            "mensaje": "¡Entrega definitiva realizada con éxito!",
+            "comprobante": {
+                "id_entrega": entrega.id,
+                "tarea": entrega.tarea.titulo,
+                "estudiante": _nombre_completo(request.user),
+                "archivo": entrega.archivo.name if entrega.archivo else None,
+                "estado": entrega.estado,
+                "timestamp_oficial": entrega.fecha_envio_definitivo.isoformat(),
+                "es_fuera_de_plazo": entrega.es_fuera_de_plazo,
+            },
+        }
+        return Response(comprobante, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=['post'], url_path='poner-en-revision')
     def poner_en_revision(self, request, pk=None):
+        entrega = self.get_object()
+        if not _puede_gestionar_entrega(request.user, entrega):
+            raise PermissionDenied('Solo el docente de la sección puede revisar esta entrega.')
         try:
             entrega = cambiar_estado_revision(entrega_id=pk, docente=request.user)
-            serializer = self.get_serializer(entrega)
-            return Response({"mensaje": "La entrega ahora está En revisión", "data": serializer.data}, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except DjangoValidationError as e:
+            return Response({'error': _mensaje_error(e)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"mensaje": "La entrega ahora está En revisión", "data": self.get_serializer(entrega).data})
 
     @action(detail=True, methods=['post'], url_path='reabrir-entrega')
     def reabrir(self, request, pk=None):
+        entrega = self.get_object()
+        if not _puede_gestionar_entrega(request.user, entrega):
+            raise PermissionDenied('Solo el docente de la sección puede reabrir esta entrega.')
         try:
             entrega = reabrir_entrega(entrega_id=pk, docente=request.user)
-            serializer = self.get_serializer(entrega)
-            return Response({"mensaje": "La entrega ha sido Reabierta para el estudiante", "data": serializer.data}, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except DjangoValidationError as e:
+            return Response({'error': _mensaje_error(e)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"mensaje": "La entrega ha sido Reabierta para el estudiante", "data": self.get_serializer(entrega).data})
 
-
-    @action(detail=False, methods=['get'], url_path='mis-pendientes')
+    @action(detail=False, methods=['get'], url_path='mis-pendientes', pagination_class=None)
     def mis_pendientes(self, request):
-        """
-        Retorna las tareas que el estudiante actual tiene pendientes 
-        (tareas donde no cuenta con un envío definitivo).
-        """
-        estudiante = request.user
-        
-        # 1. Obtener IDs de tareas donde el estudiante ya hizo un envío definitivo
-        tareas_enviadas_ids = EntregaTarea.objects.filter(
-            estudiante=estudiante,
-            estado=EntregaTarea.EstadoEntrega.ENVIADO
+        """Tareas de las secciones del estudiante sin envío definitivo y que aún admiten entrega."""
+        perfil = getattr(request.user, 'perfil_estudiante', None)
+        if perfil is None:
+            return Response([], status=status.HTTP_200_OK)
+
+        enviadas = EntregaTarea.objects.filter(
+            estudiante=request.user,
+            estado__in=[EntregaTarea.EstadoEntrega.ENVIADO, EntregaTarea.EstadoEntrega.EN_REVISION],
         ).values_list('tarea_id', flat=True)
 
-        # 2. Asumiendo que el estudiante pertenece a secciones inscritas, 
-        # filtramos las tareas de sus secciones que NO están en la lista de enviadas.
-        # (Ajusta el filtro de secciones según cómo tengas relacionada la inscripción)
-        from .models import Tarea, Inscripcion
-        
-        secciones_estudiante = Inscripcion.objects.filter(
-            estudiante=estudiante
-        ).values_list('seccion_id', flat=True)
-
-        # Tareas de las secciones del alumno que no han sido enviadas definitivamente
-        tareas_pendientes = Tarea.objects.filter(
-            fecha_cierre__gte=timezone.now()
-        ).exclude(
-            id__in=tareas_enviadas_ids
-        ).distinct()
-
-        # Opcional: Serializar o devolver un listado claro para el frontend
+        tareas = (
+            Tarea.objects.filter(seccion__inscripciones__estudiante=perfil)
+            .filter(Q(fecha_cierre__gte=timezone.now()) | Q(permite_atrasados=True))
+            .exclude(id__in=enviadas)
+            .select_related('seccion__asignatura')
+            .distinct()
+            .order_by('fecha_cierre')
+        )
         data = [{
             "tarea_id": t.id,
             "titulo": t.titulo,
             "descripcion": t.descripcion,
             "fecha_cierre": t.fecha_cierre,
-            "permite_atrasados": t.permite_atrasados
-        } for t in tareas_pendientes]
-
+            "permite_atrasados": t.permite_atrasados,
+            "seccion_id": t.seccion_id,
+            "curso": (
+                f'{t.seccion.asignatura.codigo} · {t.seccion.asignatura.nombre} · Sec. {t.seccion.numero_seccion}'
+                if t.seccion_id else None
+            ),
+        } for t in tareas]
         return Response(data, status=status.HTTP_200_OK)
