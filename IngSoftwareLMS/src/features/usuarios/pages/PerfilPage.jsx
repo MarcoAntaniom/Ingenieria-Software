@@ -45,7 +45,7 @@ export default function PerfilPage() {
       />
 
       <div className="mx-auto w-full max-w-[1360px] px-6 py-6 lg:px-10">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2" data-tour="perfil-card">
           <ProfileDetailsCard user={user} />
         </div>
       </div>

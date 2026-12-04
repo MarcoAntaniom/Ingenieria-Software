@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ROLES } from '../../../shared/lib/roles'
+import ExportGradesButton from '../../evaluaciones/components/ExportGradesButton'
 
 export default function DashboardHero({
   displayName,
@@ -8,8 +9,13 @@ export default function DashboardHero({
   activeCount,
   unreadCount,
 }) {
+  const isStudent = roleCode === ROLES.ESTUDIANTE
+
   return (
-    <section className="bg-gradient-to-r from-primary via-[#104c64] to-secondary px-6 py-8 text-white lg:px-10">
+    <section
+      className="bg-gradient-to-r from-primary via-[#104c64] to-secondary px-6 py-8 text-white lg:px-10"
+      data-tour="dashboard-hero"
+    >
       <div className="mx-auto flex max-w-[1360px] flex-col justify-between gap-4 md:flex-row md:items-center">
         <div className="flex flex-col gap-1.5">
           <span className="text-[11px] font-bold uppercase tracking-wider text-secondary-fixed">
@@ -33,6 +39,20 @@ export default function DashboardHero({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 self-start md:self-center">
+          <ExportGradesButton
+            dataTour="dashboard-export-grades"
+            label={
+              isStudent
+                ? 'Exportar notas (Todas)'
+                : 'Exportar notas alumnos'
+            }
+            subtitle={
+              isStudent
+                ? 'Tus notas de todas las secciones'
+                : 'Notas de todos los alumnos (todas las secciones)'
+            }
+            variant="hero"
+          />
           {(roleCode === ROLES.DOCENTE || roleCode === ROLES.ADMIN) && (
             <Link
               className="flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-xs transition hover:bg-white/25"

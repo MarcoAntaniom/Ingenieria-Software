@@ -88,7 +88,10 @@ export default function GestionAcademicaPage() {
       />
 
       <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-6 px-6 py-6 lg:px-10">
-        <div className="flex flex-wrap gap-2 rounded-xl border border-line bg-card p-2 shadow-xs">
+        <div
+          className="flex flex-wrap gap-2 rounded-xl border border-line bg-card p-2 shadow-xs"
+          data-tour="catalogo-tabs"
+        >
           {[
             { id: 'carreras', label: 'Carreras' },
             { id: 'departamentos', label: 'Departamentos' },

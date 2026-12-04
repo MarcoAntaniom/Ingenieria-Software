@@ -7,6 +7,7 @@ export default function TopNavbar({
   displayName,
   roleLabel,
   onLogout,
+  onRestartTour,
 }) {
   return (
     <header className="fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between border-b border-line bg-card px-4 lg:px-8">
@@ -37,6 +38,22 @@ export default function TopNavbar({
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
+        {onRestartTour && (
+          <button
+            aria-label="Reiniciar tour guiado de esta página"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-subtle px-2.5 py-1.5 text-xs font-bold text-primary transition hover:border-primary/40 hover:bg-secondary-container/50"
+            data-tour="tour-restart-btn"
+            onClick={onRestartTour}
+            title="Iniciar o reiniciar el tour guiado de esta página"
+            type="button"
+          >
+            <span className="material-symbols-outlined text-base" aria-hidden="true">
+              restart_alt
+            </span>
+            <span className="hidden md:inline">Reiniciar tour</span>
+          </button>
+        )}
+
         <NavLink
           aria-label="Ver notificaciones"
           className="relative grid size-9 place-items-center rounded-lg text-muted transition hover:bg-subtle hover:text-primary"

@@ -130,6 +130,66 @@ class SeccionFilteringByUserTests(TestCase):
         self.assertEqual(client.get(f'/api/v1/academico/secciones/{self.sec1.id}/').status_code, 200)
         self.assertEqual(client.get(f'/api/v1/academico/secciones/{self.sec2.id}/').status_code, 404)
 
+    def test_admin_must_assign_docente_and_can_crud_ocultar_anular_seccion(self):
+        admin_client = APIClient()
+        admin_client.force_authenticate(user=self.admin_user)
+
+        # Sin docente_id falla con mensaje claro
+        resp_fail = admin_client.post(
+            '/api/v1/academico/secciones/',
+            {
+                'asignatura_id': self.asig1.id,
+                'periodo_academico_id': self.periodo.id,
+                'numero_seccion': 2,
+            },
+            format='json',
+        )
+        self.assertEqual(resp_fail.status_code, 400)
+        self.assertIn('docente', resp_fail.data['mensaje'].lower())
+
+        # Con docente_id crea sección y asigna titular
+        resp_ok = admin_client.post(
+            '/api/v1/academico/secciones/',
+            {
+                'asignatura_id': self.asig1.id,
+                'periodo_academico_id': self.periodo.id,
+                'numero_seccion': 2,
+                'docente_id': self.docente1.id,
+            },
+            format='json',
+        )
+        self.assertEqual(resp_ok.status_code, 201)
+        sec_id = resp_ok.data['id']
+        self.assertEqual(resp_ok.data['docente_titular']['docente_id'], self.docente1.id)
+
+        # Editar y cambiar docente titular
+        resp_patch = admin_client.patch(
+            f'/api/v1/academico/secciones/{sec_id}/',
+            {'numero_seccion': 3, 'docente_id': self.docente2.id},
+            format='json',
+        )
+        self.assertEqual(resp_patch.status_code, 200)
+        self.assertEqual(resp_patch.data['numero_seccion'], 3)
+        self.assertEqual(resp_patch.data['docente_titular']['docente_id'], self.docente2.id)
+
+        # Ocultar y anular sección
+        resp_hide = admin_client.post(f'/api/v1/academico/secciones/{self.sec1.id}/ocultar/', {}, format='json')
+        self.assertEqual(resp_hide.status_code, 200)
+        self.assertFalse(resp_hide.data['datos']['es_visible'])
+        self.assertEqual(self._get_seccion_ids(self.est1_user), [])
+
+        resp_anular = admin_client.post(
+            f'/api/v1/academico/secciones/{sec_id}/anular/',
+            {'anulada': True, 'motivo_anulacion': 'Fusión de paralelo'},
+            format='json',
+        )
+        self.assertEqual(resp_anular.status_code, 200)
+        self.assertEqual(resp_anular.data['datos']['estado_seccion'], 'ANULADA')
+
+        # Eliminar sección creada
+        resp_del = admin_client.delete(f'/api/v1/academico/secciones/{sec_id}/')
+        self.assertEqual(resp_del.status_code, 204)
+
 
 class AcademicApiEndpointTests(SimpleTestCase):
     def test_new_academic_models_have_list_and_detail_endpoints(self):

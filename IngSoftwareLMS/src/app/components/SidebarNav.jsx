@@ -8,6 +8,7 @@ export default function SidebarNav({
   displayName,
   roleLabel,
   wsStatus,
+  onResetAllTours,
 }) {
   return (
     <>
@@ -27,7 +28,7 @@ export default function SidebarNav({
         id="sidebar"
       >
         <div className="space-y-6 px-3">
-          <nav aria-label="Navegación principal" className="flex flex-col gap-1">
+          <nav aria-label="Navegación principal" className="flex flex-col gap-1" data-tour="sidebar-nav">
             <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted">
               Plataforma
             </p>
@@ -58,7 +59,7 @@ export default function SidebarNav({
           </nav>
 
           {managementItems.length > 0 && (
-            <nav aria-label="Gestión y administración" className="flex flex-col gap-1">
+            <nav aria-label="Gestión y administración" className="flex flex-col gap-1" data-tour="sidebar-management">
               <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted">
                 Gestión ({roleLabel})
               </p>
@@ -86,6 +87,21 @@ export default function SidebarNav({
         </div>
 
         <div className="space-y-2 px-3 pt-4">
+          {onResetAllTours && (
+            <button
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-subtle px-3 py-2 text-[11px] font-bold text-primary transition hover:border-primary/40 hover:bg-secondary-container/40"
+              onClick={() => {
+                onCloseMenu()
+                onResetAllTours()
+              }}
+              type="button"
+            >
+              <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                explore
+              </span>
+              Reiniciar todos los tours
+            </button>
+          )}
           <div className="rounded-xl border border-line bg-surface p-3">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">

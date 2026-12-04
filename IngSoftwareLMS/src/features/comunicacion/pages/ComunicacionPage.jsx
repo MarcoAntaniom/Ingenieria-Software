@@ -158,7 +158,10 @@ export default function ComunicacionPage() {
       />
 
       <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-6 px-6 py-6 lg:px-10">
-        <div className="flex w-max flex-wrap gap-2 rounded-xl border border-line bg-card p-2 shadow-xs">
+        <div
+          className="flex w-max flex-wrap gap-2 rounded-xl border border-line bg-card p-2 shadow-xs"
+          data-tour="comunicacion-tabs"
+        >
           {[
             { id: 'foros', label: `Foros y Debates (${foros.length})`, icon: 'forum' },
             {

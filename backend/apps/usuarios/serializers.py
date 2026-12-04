@@ -1,7 +1,10 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Q
 from rest_framework import serializers
 from django.contrib.auth.hashers import check_password, make_password
 from rest_framework_simplejwt.tokens import RefreshToken
 from .models import Roles, Usuarios, PerfilEstudiante, PerfilDocente
+from .validators import formatear_rut_con_puntos, validar_y_normalizar_rut
 
 
 class RolSerializer(serializers.ModelSerializer):
@@ -11,6 +14,8 @@ class RolSerializer(serializers.ModelSerializer):
 
 
 class UsuarioSerializer(serializers.ModelSerializer):
+    rut = serializers.CharField(max_length=20)
+
     # Permite crear y actualizar usuarios indicando el ID del rol.
     rol_id = serializers.PrimaryKeyRelatedField(
         queryset=Roles.objects.all(),
@@ -25,6 +30,8 @@ class UsuarioSerializer(serializers.ModelSerializer):
     )
 
     rol = RolSerializer(read_only=True)
+    tiene_perfil_estudiante = serializers.SerializerMethodField()
+    tiene_perfil_docente = serializers.SerializerMethodField()
 
     class Meta:
         model = Usuarios
@@ -38,7 +45,35 @@ class UsuarioSerializer(serializers.ModelSerializer):
             'rol_id',
             'rol',
             'activo',
+            'tiene_perfil_estudiante',
+            'tiene_perfil_docente',
         ]
+
+    def get_tiene_perfil_estudiante(self, obj):
+        return hasattr(obj, 'perfil_estudiante')
+
+    def get_tiene_perfil_docente(self, obj):
+        return hasattr(obj, 'perfil_docente')
+
+    def validate_rut(self, value):
+        try:
+            rut_normalizado = validar_y_normalizar_rut(value)
+        except DjangoValidationError as exc:
+            mensaje = exc.messages[0] if getattr(exc, 'messages', None) else str(exc)
+            raise serializers.ValidationError(mensaje)
+
+        cuerpo, dv = rut_normalizado.split('-', 1)
+        rut_con_puntos = formatear_rut_con_puntos(cuerpo, dv)
+
+        duplicados = Usuarios.objects.filter(
+            Q(rut__iexact=rut_normalizado) | Q(rut__iexact=rut_con_puntos)
+        )
+        if self.instance is not None:
+            duplicados = duplicados.exclude(pk=self.instance.pk)
+        if duplicados.exists():
+            raise serializers.ValidationError('Ya existe un usuario registrado con este RUT.')
+
+        return rut_normalizado
 
     def create(self, validated_data):
         raw_password = validated_data.get('password_hash')

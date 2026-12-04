@@ -1,14 +1,21 @@
+from collections import defaultdict
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
+import re
 from django.core.exceptions import ValidationError
+from django.db.models import Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, permissions
+from config.exception_handler import formatear_errores_serializer
+from apps.academico.models import Inscripcion, Seccion
 from apps.academico.services import obtener_secciones_usuario_ids
 from apps.usuarios.models import PerfilEstudiante, PerfilDocente
 from apps.archivos.models import Archivo
+from .export_utils import generar_csv_bytes, generar_xlsx_bytes
 from .models import (
     IntentoEvaluacion,
     Tarea,
@@ -157,6 +164,22 @@ class RubricaListCreateView(APIView):
         )
 
 
+ESTADOS_ENTREGADOS = ('ENVIADA', 'EN_REVISION', 'CALIFICADA')
+
+
+def _obtener_tarea_autorizada(request, pk):
+    tarea = get_object_or_404(
+        Tarea.objects.select_related('seccion__asignatura', 'rubrica'),
+        pk=pk,
+    )
+    secciones_ids = obtener_secciones_usuario_ids(request.user)
+    if secciones_ids is not None and tarea.seccion_id not in secciones_ids:
+        return None
+    if not es_docente_o_admin(request.user) and (not tarea.es_visible or tarea.anulada):
+        return None
+    return tarea
+
+
 class TareaView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -173,8 +196,43 @@ class TareaView(APIView):
         if seccion_id:
             queryset = queryset.filter(seccion_id=seccion_id)
 
-        if not es_docente_o_admin(request.user):
-            queryset = queryset.filter(es_visible=True)
+        es_gestor = es_docente_o_admin(request.user)
+        if not es_gestor:
+            queryset = queryset.filter(es_visible=True, anulada=False)
+        else:
+            visibilidad = (request.query_params.get('visibilidad') or request.query_params.get('estado') or '').strip().lower()
+            if visibilidad in ('visibles', 'activas', 'activa'):
+                queryset = queryset.filter(es_visible=True, anulada=False)
+            elif visibilidad in ('ocultas', 'oculta'):
+                queryset = queryset.filter(es_visible=False, anulada=False)
+            elif visibilidad in ('anuladas', 'anulada'):
+                queryset = queryset.filter(anulada=True)
+
+        search = (request.query_params.get('search') or '').strip()
+        if search:
+            queryset = queryset.filter(
+                Q(titulo__icontains=search) | Q(instrucciones__icontains=search)
+            )
+
+        estado_entrega = (request.query_params.get('estado_entrega') or '').strip().lower()
+        if estado_entrega in ('entregadas', 'no_entregadas'):
+            if not es_gestor and hasattr(request.user, 'perfil_estudiante'):
+                entregadas_ids = EntregaTarea.objects.filter(
+                    estudiante=request.user.perfil_estudiante,
+                    estado__codigo__in=ESTADOS_ENTREGADOS,
+                ).values_list('tarea_id', flat=True)
+                if estado_entrega == 'entregadas':
+                    queryset = queryset.filter(id__in=entregadas_ids)
+                else:
+                    queryset = queryset.exclude(id__in=entregadas_ids)
+            elif es_gestor:
+                tareas_con_entregas = EntregaTarea.objects.filter(
+                    estado__codigo__in=ESTADOS_ENTREGADOS
+                ).values_list('tarea_id', flat=True).distinct()
+                if estado_entrega == 'entregadas':
+                    queryset = queryset.filter(id__in=tareas_con_entregas)
+                else:
+                    queryset = queryset.exclude(id__in=tareas_con_entregas)
 
         serializer = TareaSerializer(queryset, many=True)
         return Response(
@@ -202,6 +260,11 @@ class TareaView(APIView):
                     {"mensaje": "No tienes permiso para crear tareas en una sección que no te corresponde."},
                     status=status.HTTP_403_FORBIDDEN,
                 )
+            if seccion_obj and seccion_obj.anulada:
+                return Response(
+                    {"mensaje": "No puedes crear tareas en una sección anulada."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             tarea = serializer.save()
             return Response(
                 {
@@ -211,12 +274,192 @@ class TareaView(APIView):
                 status=status.HTTP_201_CREATED,
             )
 
+        resumen, errores = formatear_errores_serializer(
+            serializer.errors, prefijo="No se pudo crear la tarea"
+        )
         return Response(
             {
-                "mensaje": "Error al crear la tarea.",
-                "error": serializer.errors,
+                "mensaje": resumen,
+                "error": errores,
             },
             status=status.HTTP_400_BAD_REQUEST,
+        )
+
+
+class TareaDetailView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+        tarea = _obtener_tarea_autorizada(request, pk)
+        if not tarea:
+            return Response(
+                {"mensaje": "La tarea solicitada no existe o no tienes acceso a ella."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(
+            {
+                "mensaje": "Tarea obtenida correctamente",
+                "datos": TareaSerializer(tarea).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def _actualizar(self, request, pk, partial=False):
+        if not es_docente_o_admin(request.user):
+            return Response(
+                {"mensaje": "Solo docentes y administradores pueden editar tareas."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        tarea = _obtener_tarea_autorizada(request, pk)
+        if not tarea:
+            return Response(
+                {"mensaje": "La tarea solicitada no existe o no pertenece a tus secciones."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        serializer = TareaSerializer(tarea, data=request.data, partial=partial)
+        if serializer.is_valid():
+            secciones_ids = obtener_secciones_usuario_ids(request.user)
+            nueva_seccion = serializer.validated_data.get('seccion', tarea.seccion)
+            if secciones_ids is not None and nueva_seccion.id not in secciones_ids:
+                return Response(
+                    {"mensaje": "No tienes permiso para mover la tarea a una sección que no te corresponde."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            tarea_actualizada = serializer.save()
+            return Response(
+                {
+                    "mensaje": "Tarea actualizada correctamente.",
+                    "datos": TareaSerializer(tarea_actualizada).data,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        resumen, errores = formatear_errores_serializer(
+            serializer.errors, prefijo="No se pudo actualizar la tarea"
+        )
+        return Response(
+            {
+                "mensaje": resumen,
+                "error": errores,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    def put(self, request, pk):
+        return self._actualizar(request, pk, partial=False)
+
+    def patch(self, request, pk):
+        return self._actualizar(request, pk, partial=True)
+
+    def delete(self, request, pk):
+        if not es_docente_o_admin(request.user):
+            return Response(
+                {"mensaje": "Solo docentes y administradores pueden eliminar tareas."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        tarea = _obtener_tarea_autorizada(request, pk)
+        if not tarea:
+            return Response(
+                {"mensaje": "La tarea solicitada no existe o no pertenece a tus secciones."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        titulo = tarea.titulo
+        tarea.delete()
+        return Response(
+            {"mensaje": f"La tarea '{titulo}' fue eliminada correctamente."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class TareaOcultarView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        if not es_docente_o_admin(request.user):
+            return Response(
+                {"mensaje": "Solo docentes y administradores pueden cambiar la visibilidad de una tarea."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        tarea = _obtener_tarea_autorizada(request, pk)
+        if not tarea:
+            return Response(
+                {"mensaje": "La tarea solicitada no existe o no pertenece a tus secciones."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if tarea.anulada:
+            return Response(
+                {"mensaje": "No puedes mostrar una tarea anulada. Reactívala primero."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        es_visible = request.data.get('es_visible')
+        if es_visible is None:
+            tarea.es_visible = not tarea.es_visible
+        else:
+            tarea.es_visible = (
+                bool(es_visible)
+                if not isinstance(es_visible, str)
+                else es_visible.lower() in ('true', '1')
+            )
+        tarea.save(update_fields=['es_visible'])
+        estado_texto = 'visible' if tarea.es_visible else 'oculta'
+        return Response(
+            {
+                "mensaje": f"La tarea '{tarea.titulo}' ahora está {estado_texto} para los estudiantes.",
+                "datos": TareaSerializer(tarea).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class TareaAnularView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        if not es_docente_o_admin(request.user):
+            return Response(
+                {"mensaje": "Solo docentes y administradores pueden anular o reactivar una tarea."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        tarea = _obtener_tarea_autorizada(request, pk)
+        if not tarea:
+            return Response(
+                {"mensaje": "La tarea solicitada no existe o no pertenece a tus secciones."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        anular_param = request.data.get('anulada')
+        if anular_param is None:
+            nuevo_estado = not tarea.anulada
+        else:
+            nuevo_estado = (
+                bool(anular_param)
+                if not isinstance(anular_param, str)
+                else anular_param.lower() in ('true', '1')
+            )
+
+        if nuevo_estado:
+            tarea.anulada = True
+            tarea.es_visible = False
+            tarea.anulada_en = timezone.now()
+            motivo = (request.data.get('motivo_anulacion') or '').strip()
+            tarea.motivo_anulacion = motivo or tarea.motivo_anulacion or 'Anulada por el docente.'
+            mensaje = f"La tarea '{tarea.titulo}' fue anulada correctamente."
+        else:
+            tarea.anulada = False
+            tarea.es_visible = True
+            tarea.anulada_en = None
+            tarea.motivo_anulacion = None
+            mensaje = f"La tarea '{tarea.titulo}' fue reactivada correctamente."
+
+        tarea.save(update_fields=['anulada', 'es_visible', 'anulada_en', 'motivo_anulacion'])
+        return Response(
+            {
+                "mensaje": mensaje,
+                "datos": TareaSerializer(tarea).data,
+            },
+            status=status.HTTP_200_OK,
         )
 
 
@@ -244,6 +487,29 @@ class EntregaEvaluacionListCreateView(APIView):
         if seccion_id:
             queryset = queryset.filter(tarea__seccion_id=seccion_id)
 
+        estado_param = (request.query_params.get('estado') or '').strip().upper()
+        if estado_param:
+            if estado_param == 'ENTREGADA':
+                queryset = queryset.filter(estado__codigo__in=ESTADOS_ENTREGADOS)
+            else:
+                queryset = queryset.filter(estado__codigo=estado_param)
+
+        calificada_param = (request.query_params.get('calificada') or '').strip().lower()
+        if calificada_param in ('true', '1', 'si'):
+            queryset = queryset.filter(nota_final__isnull=False)
+        elif calificada_param in ('false', '0', 'no'):
+            queryset = queryset.filter(nota_final__isnull=True)
+
+        search = (request.query_params.get('search') or '').strip()
+        if search:
+            queryset = queryset.filter(
+                Q(tarea__titulo__icontains=search)
+                | Q(estudiante__usuario__nombres__icontains=search)
+                | Q(estudiante__usuario__apellidos__icontains=search)
+                | Q(estudiante__usuario__rut__icontains=search)
+                | Q(estudiante__usuario__correo_institucional__icontains=search)
+            )
+
         # Cumplimiento Ley 19.628 (RNF-05 / HU-14): aislamiento estricto entre estudiantes
         if not es_docente_o_admin(request.user):
             if hasattr(request.user, 'perfil_estudiante'):
@@ -251,8 +517,21 @@ class EntregaEvaluacionListCreateView(APIView):
             else:
                 queryset = queryset.none()
 
+        tardia_param = (request.query_params.get('tardia') or '').strip().lower()
+        items = list(queryset)
+        if tardia_param in ('true', '1', 'si'):
+            items = [
+                e for e in items
+                if e.tarea_id and e.tarea.fecha_limite and e.fecha_envio and e.fecha_envio > e.tarea.fecha_limite
+            ]
+        elif tardia_param in ('false', '0', 'no'):
+            items = [
+                e for e in items
+                if not (e.tarea_id and e.tarea.fecha_limite and e.fecha_envio and e.fecha_envio > e.tarea.fecha_limite)
+            ]
+
         serializer = EntregaTareaEvaluacionSerializer(
-            queryset, many=True, context={'request': request}
+            items, many=True, context={'request': request}
         )
         return Response(
             {
@@ -281,6 +560,22 @@ class EntregaEvaluacionListCreateView(APIView):
             es_borrador = es_borrador.lower() in {'true', '1', 'borrador'}
 
         tarea = get_object_or_404(Tarea, pk=tarea_id)
+
+        if tarea.anulada:
+            return Response(
+                {
+                    "mensaje": "Esta tarea fue anulada por el docente y no admite nuevas entregas.",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not es_docente_o_admin(request.user) and not tarea.es_visible:
+            return Response(
+                {
+                    "mensaje": "Esta tarea se encuentra oculta actualmente y no admite entregas.",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         perfil_estudiante = None
         if estudiante_id and es_docente_o_admin(request.user):
@@ -399,6 +694,12 @@ class ConfirmarEntregaDefinitivaView(APIView):
                     {"mensaje": "No puedes confirmar la entrega de otro estudiante."},
                     status=status.HTTP_403_FORBIDDEN,
                 )
+
+        if entrega.tarea.anulada:
+            return Response(
+                {"mensaje": "Esta tarea fue anulada por el docente y no permite confirmar entregas."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         if entrega.estado.codigo not in ('BORRADOR', 'REABIERTA'):
             return Response(
@@ -612,6 +913,391 @@ class CalificarEntregaView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+def _construir_filas_seguimiento(request, seccion_id=None, tarea_id=None, incluir_ocultas=False):
+    """
+    Construye el cruce entre tareas y estudiantes inscritos (o el propio estudiante)
+    para consultar tareas entregadas, borradores, calificadas y NO entregadas.
+    """
+    usuario = request.user
+    es_gestor = es_docente_o_admin(usuario)
+    secciones_ids = obtener_secciones_usuario_ids(usuario)
+
+    secciones_qs = Seccion.objects.select_related('asignatura', 'periodo_academico')
+    if secciones_ids is not None:
+        secciones_qs = secciones_qs.filter(id__in=secciones_ids)
+    if seccion_id:
+        secciones_qs = secciones_qs.filter(id=seccion_id)
+    if not es_gestor:
+        secciones_qs = secciones_qs.filter(es_visible=True, anulada=False)
+
+    secciones = list(secciones_qs.order_by('asignatura__codigo', 'numero_seccion'))
+    secciones_permitidas_ids = [s.id for s in secciones]
+
+    if not secciones_permitidas_ids:
+        return [], secciones
+
+    tareas_qs = Tarea.objects.select_related(
+        'seccion__asignatura', 'seccion__periodo_academico'
+    ).filter(seccion_id__in=secciones_permitidas_ids, anulada=False)
+    if not es_gestor or not incluir_ocultas:
+        tareas_qs = tareas_qs.filter(es_visible=True)
+    if tarea_id:
+        tareas_qs = tareas_qs.filter(id=tarea_id)
+    tareas = list(tareas_qs.order_by('seccion_id', 'fecha_apertura', 'id'))
+
+    if not tareas:
+        return [], secciones
+
+    tareas_ids = [t.id for t in tareas]
+    entregas_qs = EntregaTarea.objects.select_related(
+        'tarea', 'estudiante__usuario', 'estado'
+    ).filter(tarea_id__in=tareas_ids)
+
+    if not es_gestor:
+        if not hasattr(usuario, 'perfil_estudiante'):
+            return [], secciones
+        perfil_est = usuario.perfil_estudiante
+        entregas_qs = entregas_qs.filter(estudiante=perfil_est)
+        estudiantes_por_seccion = {sec_id: [perfil_est] for sec_id in secciones_permitidas_ids}
+    else:
+        inscripciones = Inscripcion.objects.select_related(
+            'estudiante__usuario'
+        ).filter(seccion_id__in=secciones_permitidas_ids).order_by(
+            'estudiante__usuario__apellidos', 'estudiante__usuario__nombres'
+        )
+        estudiantes_por_seccion = defaultdict(list)
+        vistos = set()
+        for insc in inscripciones:
+            key = (insc.seccion_id, insc.estudiante_id)
+            if key not in vistos:
+                vistos.add(key)
+                estudiantes_por_seccion[insc.seccion_id].append(insc.estudiante)
+
+    entregas_map = {}
+    for entrega in entregas_qs:
+        entregas_map[(entrega.tarea_id, entrega.estudiante_id)] = entrega
+        # Si existiera una entrega de un estudiante ya no inscrito, incluirlo para vista docente
+        if es_gestor:
+            sec_id = entrega.tarea.seccion_id
+            if all(est.id != entrega.estudiante_id for est in estudiantes_por_seccion[sec_id]):
+                estudiantes_por_seccion[sec_id].append(entrega.estudiante)
+
+    filas = []
+    ahora = timezone.now()
+    for tarea in tareas:
+        seccion = tarea.seccion
+        asig = seccion.asignatura
+        periodo = seccion.periodo_academico
+        estudiantes_seccion = estudiantes_por_seccion.get(seccion.id, [])
+
+        for est in estudiantes_seccion:
+            est_user = est.usuario
+            entrega = entregas_map.get((tarea.id, est.id))
+            estado_codigo = entrega.estado.codigo if (entrega and entrega.estado_id) else 'NO_ENTREGADA'
+            entregada = estado_codigo in ESTADOS_ENTREGADOS
+            es_tardia = bool(
+                entrega
+                and tarea.fecha_limite
+                and entrega.fecha_envio
+                and entrega.fecha_envio > tarea.fecha_limite
+            )
+            nota_final = float(entrega.nota_final) if (entrega and entrega.nota_final is not None) else None
+            estado_conceptual = None
+            if nota_final is not None:
+                estado_conceptual = 'APROBADO' if nota_final >= 4.0 else 'REPROBADO'
+
+            plazo_vencido = bool(tarea.fecha_limite and ahora > tarea.fecha_limite)
+
+            filas.append({
+                'seccion_id': seccion.id,
+                'periodo_codigo': periodo.codigo if periodo else '',
+                'asignatura_codigo': asig.codigo if asig else '',
+                'asignatura_nombre': asig.nombre if asig else '',
+                'numero_seccion': seccion.numero_seccion,
+                'seccion_label': f'{asig.codigo} · {asig.nombre} (Sec. {seccion.numero_seccion})',
+                'tarea_id': tarea.id,
+                'tarea_titulo': tarea.titulo,
+                'tarea_fecha_limite': tarea.fecha_limite.isoformat() if tarea.fecha_limite else None,
+                'tarea_puntaje_maximo': float(tarea.puntaje_maximo),
+                'tarea_es_visible': tarea.es_visible,
+                'plazo_vencido': plazo_vencido,
+                'estudiante_id': est.id,
+                'estudiante_rut': est_user.rut if est_user else '',
+                'estudiante_nombre': f'{est_user.nombres} {est_user.apellidos}'.strip() if est_user else '',
+                'estudiante_correo': est_user.correo_institucional if est_user else '',
+                'entrega_id': entrega.id if entrega else None,
+                'entregada': entregada,
+                'estado_entrega': estado_codigo,
+                'fecha_envio': entrega.fecha_envio.isoformat() if (entrega and entrega.fecha_envio) else None,
+                'es_tardia': es_tardia,
+                'nota_final': nota_final,
+                'estado_conceptual': estado_conceptual,
+                'observaciones_generales': (entrega.observaciones_generales or '') if entrega else '',
+            })
+
+    return filas, secciones
+
+
+class SeguimientoEntregasView(APIView):
+    """
+    Consulta con filtros para tareas entregadas y no entregadas.
+    - Estudiante: ve únicamente sus tareas entregadas y no entregadas.
+    - Docente / Admin: ve el estado de entrega de todos los alumnos inscritos por tarea/sección.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        seccion_id = request.query_params.get('seccion')
+        tarea_id = request.query_params.get('tarea')
+        estado_filtro = (request.query_params.get('estado_entrega') or 'todas').strip().lower()
+        search = (request.query_params.get('search') or '').strip().lower()
+
+        filas, _ = _construir_filas_seguimiento(
+            request,
+            seccion_id=seccion_id,
+            tarea_id=tarea_id,
+            incluir_ocultas=False,
+        )
+
+        resumen = {
+            'total': len(filas),
+            'entregadas': sum(1 for f in filas if f['entregada']),
+            'no_entregadas': sum(1 for f in filas if not f['entregada']),
+            'borradores': sum(1 for f in filas if f['estado_entrega'] == 'BORRADOR'),
+            'sin_entrega': sum(1 for f in filas if f['estado_entrega'] == 'NO_ENTREGADA'),
+            'calificadas': sum(1 for f in filas if f['nota_final'] is not None),
+            'tardias': sum(1 for f in filas if f['es_tardia']),
+        }
+
+        filtradas = filas
+        if estado_filtro == 'entregadas':
+            filtradas = [f for f in filtradas if f['entregada']]
+        elif estado_filtro == 'no_entregadas':
+            filtradas = [f for f in filtradas if not f['entregada']]
+        elif estado_filtro == 'borrador':
+            filtradas = [f for f in filtradas if f['estado_entrega'] == 'BORRADOR']
+        elif estado_filtro == 'sin_entrega':
+            filtradas = [f for f in filtradas if f['estado_entrega'] == 'NO_ENTREGADA']
+        elif estado_filtro == 'calificadas':
+            filtradas = [f for f in filtradas if f['nota_final'] is not None]
+        elif estado_filtro == 'pendientes_calificar':
+            filtradas = [f for f in filtradas if f['entregada'] and f['nota_final'] is None]
+        elif estado_filtro == 'tardias':
+            filtradas = [f for f in filtradas if f['es_tardia']]
+
+        if search:
+            filtradas = [
+                f for f in filtradas
+                if search in f['tarea_titulo'].lower()
+                or search in f['estudiante_nombre'].lower()
+                or search in f['estudiante_rut'].lower()
+                or search in f['estudiante_correo'].lower()
+                or search in f['seccion_label'].lower()
+            ]
+
+        return Response(
+            {
+                'mensaje': 'Seguimiento de entregas obtenido correctamente.',
+                'resumen': resumen,
+                'total_filtrado': len(filtradas),
+                'datos': filtradas,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+def _slug_archivo(texto):
+    limpio = re.sub(r'[^a-zA-Z0-9_-]+', '_', (texto or '').strip())
+    return limpio.strip('_').lower() or 'reporte'
+
+
+class ExportarNotasView(APIView):
+    """
+    Exporta notas en formato CSV o Excel (.xlsx).
+    - Estudiante: sus propias notas de una sección específica (`?seccion=<id>`) o de todas sus secciones.
+    - Docente / Admin: notas de todos los alumnos de una sección específica o de todas sus secciones asignadas.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        formato = (request.query_params.get('formato') or 'csv').strip().lower()
+        if formato == 'excel':
+            formato = 'xlsx'
+        if formato not in ('csv', 'xlsx'):
+            return Response(
+                {'mensaje': "Formato de exportación no soportado. Usa 'csv' o 'xlsx'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        seccion_param = request.query_params.get('seccion')
+        secciones_ids = obtener_secciones_usuario_ids(request.user)
+        if seccion_param:
+            try:
+                seccion_id = int(seccion_param)
+            except (TypeError, ValueError):
+                return Response(
+                    {'mensaje': 'El identificador de sección debe ser un número entero válido.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if secciones_ids is not None and seccion_id not in secciones_ids:
+                return Response(
+                    {'mensaje': 'No tienes permisos para exportar las notas de la sección solicitada.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+        else:
+            seccion_id = None
+
+        filas, secciones = _construir_filas_seguimiento(
+            request,
+            seccion_id=seccion_id,
+            incluir_ocultas=False,
+        )
+
+        es_gestor = es_docente_o_admin(request.user)
+
+        detalle_headers = [
+            'Período',
+            'Código Asignatura',
+            'Asignatura',
+            'Sección',
+            'RUT Estudiante',
+            'Estudiante',
+            'Correo',
+            'Tarea',
+            'Fecha Límite',
+            'Estado Entrega',
+            'Fecha Envío',
+            'Entrega Tardía',
+            'Nota Final',
+            'Estado Conceptual',
+            'Observaciones',
+        ]
+
+        estado_legible = {
+            'NO_ENTREGADA': 'No entregada',
+            'BORRADOR': 'Borrador (sin enviar)',
+            'REABIERTA': 'Reabierta',
+            'ENVIADA': 'Entregada',
+            'EN_REVISION': 'En revisión',
+            'CALIFICADA': 'Calificada',
+        }
+
+        detalle_rows = []
+        agrupado_promedios = defaultdict(lambda: {
+            'periodo': '',
+            'codigo': '',
+            'asignatura': '',
+            'seccion': '',
+            'rut': '',
+            'estudiante': '',
+            'correo': '',
+            'total_tareas': 0,
+            'entregadas': 0,
+            'no_entregadas': 0,
+            'notas': [],
+        })
+
+        for f in filas:
+            detalle_rows.append([
+                f['periodo_codigo'],
+                f['asignatura_codigo'],
+                f['asignatura_nombre'],
+                f['numero_seccion'],
+                f['estudiante_rut'],
+                f['estudiante_nombre'],
+                f['estudiante_correo'],
+                f['tarea_titulo'],
+                f['tarea_fecha_limite'][:16].replace('T', ' ') if f['tarea_fecha_limite'] else 'Sin fecha límite',
+                estado_legible.get(f['estado_entrega'], f['estado_entrega']),
+                f['fecha_envio'][:16].replace('T', ' ') if f['fecha_envio'] else '—',
+                'Sí' if f['es_tardia'] else 'No',
+                f['nota_final'] if f['nota_final'] is not None else 'Sin calificar',
+                f['estado_conceptual'] or 'Pendiente',
+                f['observaciones_generales'] or '',
+            ])
+
+            clave = (f['seccion_id'], f['estudiante_id'])
+            grupo = agrupado_promedios[clave]
+            grupo['periodo'] = f['periodo_codigo']
+            grupo['codigo'] = f['asignatura_codigo']
+            grupo['asignatura'] = f['asignatura_nombre']
+            grupo['seccion'] = f['numero_seccion']
+            grupo['rut'] = f['estudiante_rut']
+            grupo['estudiante'] = f['estudiante_nombre']
+            grupo['correo'] = f['estudiante_correo']
+            grupo['total_tareas'] += 1
+            if f['entregada']:
+                grupo['entregadas'] += 1
+            else:
+                grupo['no_entregadas'] += 1
+            if f['nota_final'] is not None:
+                grupo['notas'].append(f['nota_final'])
+
+        resumen_headers = [
+            'Período',
+            'Código Asignatura',
+            'Asignatura',
+            'Sección',
+            'RUT Estudiante',
+            'Estudiante',
+            'Correo',
+            'Total Tareas',
+            'Entregadas',
+            'No Entregadas',
+            'Calificadas',
+            'Promedio',
+            'Situación',
+        ]
+        resumen_rows = []
+        for grupo in agrupado_promedios.values():
+            notas = grupo['notas']
+            promedio = round(sum(notas) / len(notas), 1) if notas else None
+            situacion = (
+                ('APROBADO' if promedio >= 4.0 else 'REPROBADO')
+                if promedio is not None
+                else 'Sin calificaciones'
+            )
+            resumen_rows.append([
+                grupo['periodo'],
+                grupo['codigo'],
+                grupo['asignatura'],
+                grupo['seccion'],
+                grupo['rut'],
+                grupo['estudiante'],
+                grupo['correo'],
+                grupo['total_tareas'],
+                grupo['entregadas'],
+                grupo['no_entregadas'],
+                len(notas),
+                promedio if promedio is not None else '—',
+                situacion,
+            ])
+
+        sufijo_rol = 'docente_alumnos' if es_gestor else 'estudiante'
+        if seccion_id and secciones:
+            sec = secciones[0]
+            base_name = f"notas_{_slug_archivo(sec.asignatura.codigo)}_sec{sec.numero_seccion}_{sufijo_rol}"
+        else:
+            base_name = f"notas_todas_las_secciones_{sufijo_rol}"
+
+        if formato == 'xlsx':
+            contenido = generar_xlsx_bytes([
+                ('Detalle de Notas', detalle_headers, detalle_rows),
+                ('Resumen Promedios', resumen_headers, resumen_rows),
+            ])
+            response = HttpResponse(
+                contenido,
+                content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            )
+            response['Content-Disposition'] = f'attachment; filename="{base_name}.xlsx"'
+            return response
+
+        contenido = generar_csv_bytes(detalle_headers, detalle_rows)
+        response = HttpResponse(contenido, content_type='text/csv; charset=utf-8')
+        response['Content-Disposition'] = f'attachment; filename="{base_name}.csv"'
+        return response
 
 
 def iniciar_o_enviar_evaluacion(evaluacion, estudiante):

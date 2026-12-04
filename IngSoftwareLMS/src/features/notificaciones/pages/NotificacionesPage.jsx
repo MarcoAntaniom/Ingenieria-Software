@@ -114,13 +114,15 @@ export default function NotificacionesPage() {
       />
 
       <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-6 px-6 py-6 lg:px-10">
-        <NotificationFiltersBar
-          onSelectReadFilter={setReadFilter}
-          onSelectType={setSelectedType}
-          readFilter={readFilter}
-          selectedType={selectedType}
-          types={types}
-        />
+        <div data-tour="notificaciones-filters">
+          <NotificationFiltersBar
+            onSelectReadFilter={setReadFilter}
+            onSelectType={setSelectedType}
+            readFilter={readFilter}
+            selectedType={selectedType}
+            types={types}
+          />
+        </div>
 
         {notificationsQuery.isLoading ? (
           <LoadingState label="Consultando tu historial de notificaciones..." />

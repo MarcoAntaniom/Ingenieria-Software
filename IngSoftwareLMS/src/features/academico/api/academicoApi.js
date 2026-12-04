@@ -38,6 +38,25 @@ export function normalizeSeccionItem(raw, index = 0) {
       ? periodo.activo
       : seccion?.status !== 'completed'
 
+  const docentes = Array.isArray(seccion?.docentes) ? seccion.docentes : []
+  const docenteTitular = seccion?.docente_titular || docentes[0] || null
+  const teacherNames = docentes
+    .map((d) => d?.nombre_completo)
+    .filter(Boolean)
+    .join(', ')
+  const teacher =
+    teacherNames ||
+    docenteTitular?.nombre_completo ||
+    seccion?.teacher ||
+    'Sin docente asignado'
+
+  const esVisible =
+    typeof seccion?.es_visible === 'boolean' ? seccion.es_visible : true
+  const anulada = Boolean(seccion?.anulada)
+  const estadoSeccion =
+    seccion?.estado_seccion ||
+    (anulada ? 'ANULADA' : !esVisible ? 'OCULTA' : 'ACTIVA')
+
   return {
     id,
     inscripcionId: raw?.seccion ? raw.id : null,
@@ -48,15 +67,36 @@ export function normalizeSeccionItem(raw, index = 0) {
     period: periodCode,
     isActive: isActivePeriod,
     status: isActivePeriod ? 'progress' : 'completed',
-    badge: raw?.estado?.codigo || (isActivePeriod ? 'Activo' : 'Finalizado'),
-    teacher: seccion?.teacher || 'Equipo Docente Asignado',
+    badge: anulada
+      ? 'Anulada'
+      : !esVisible
+        ? 'Oculta'
+        : raw?.estado?.codigo || (isActivePeriod ? 'Activo' : 'Finalizado'),
+    esVisible,
+    anulada,
+    motivoAnulacion: seccion?.motivo_anulacion || '',
+    estadoSeccion,
+    docentes,
+    docenteTitular,
+    teacher,
     colors: COURSE_COLORS[index % COURSE_COLORS.length],
     raw: seccion,
   }
 }
 
-export async function fetchSecciones() {
-  const { data } = await api.get('academico/secciones/')
+export async function fetchSecciones(filters = {}) {
+  const safeFilters =
+    filters && typeof filters === 'object' && !('queryKey' in filters)
+      ? filters
+      : {}
+  const params = {}
+  if (safeFilters.estado && safeFilters.estado !== 'todas') params.estado = safeFilters.estado
+  if (safeFilters.search) params.search = safeFilters.search
+  if (safeFilters.docente) params.docente = safeFilters.docente
+  if (safeFilters.asignatura) params.asignatura = safeFilters.asignatura
+  if (safeFilters.periodo) params.periodo = safeFilters.periodo
+
+  const { data } = await api.get('academico/secciones/', { params })
   const list = unwrapListResponse(data)
   return {
     ...list,
@@ -72,6 +112,26 @@ export async function fetchSeccionById(id) {
 export async function createSeccion(payload) {
   const { data } = await api.post('academico/secciones/', payload)
   return unwrapEntityResponse(data)
+}
+
+export async function updateSeccion(id, payload) {
+  const { data } = await api.patch(`academico/secciones/${id}/`, payload)
+  return unwrapEntityResponse(data)
+}
+
+export async function toggleOcultarSeccion(id, esVisible) {
+  const payload = typeof esVisible === 'boolean' ? { es_visible: esVisible } : {}
+  const { data } = await api.post(`academico/secciones/${id}/ocultar/`, payload)
+  return unwrapEntityResponse(data)
+}
+
+export async function toggleAnularSeccion(id, payload = {}) {
+  const { data } = await api.post(`academico/secciones/${id}/anular/`, payload)
+  return unwrapEntityResponse(data)
+}
+
+export async function deleteSeccion(id) {
+  await api.delete(`academico/secciones/${id}/`)
 }
 
 export async function fetchInscripciones() {

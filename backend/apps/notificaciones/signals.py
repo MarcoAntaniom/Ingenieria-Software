@@ -45,7 +45,7 @@ def registrar_visibilidad_anterior_tarea(sender, instance, **kwargs):
 @receiver(post_save, sender=Tarea, dispatch_uid='notificaciones_tarea')
 def notificar_tarea(sender, instance, created, **kwargs):
     era_visible = getattr(instance, '_notificacion_visible_anterior', False)
-    if not instance.es_visible or (not created and era_visible):
+    if instance.anulada or not instance.es_visible or (not created and era_visible):
         return
     _notificar_inscritos(
         instance.seccion_id,

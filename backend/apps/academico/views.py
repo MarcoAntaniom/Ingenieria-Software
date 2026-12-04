@@ -1,8 +1,12 @@
-from django.shortcuts import render
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 from rest_framework import status, viewsets, generics, permissions
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied, ValidationError as DRFValidationError
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.views import APIView
 
 from .models import (
     AnuncioAcademico,
@@ -174,9 +178,21 @@ def _filtrar_secciones_por_usuario(qs, usuario):
         return qs.none()
 
     if hasattr(usuario, 'perfil_estudiante'):
-        return qs.filter(inscripciones__estudiante=usuario.perfil_estudiante).distinct()
+        return qs.filter(
+            inscripciones__estudiante=usuario.perfil_estudiante,
+            es_visible=True,
+            anulada=False,
+        ).distinct()
 
     return qs.none()
+
+
+def _base_secciones_queryset():
+    return (
+        Seccion.objects.select_related('asignatura__carrera', 'periodo_academico')
+        .prefetch_related('docentes_asignados__docente__usuario', 'docentes_asignados__docente__departamento')
+        .all()
+    )
 
 
 class SeccionListCreateView(generics.ListCreateAPIView):
@@ -184,18 +200,64 @@ class SeccionListCreateView(generics.ListCreateAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        qs = Seccion.objects.select_related('asignatura', 'periodo_academico').all().order_by('id')
-        return _filtrar_secciones_por_usuario(qs, self.request.user)
+        qs = _filtrar_secciones_por_usuario(_base_secciones_queryset().order_by('id'), self.request.user)
+
+        estado = (self.request.query_params.get('estado') or '').strip().lower()
+        if estado == 'activa':
+            qs = qs.filter(es_visible=True, anulada=False)
+        elif estado == 'oculta':
+            qs = qs.filter(es_visible=False, anulada=False)
+        elif estado == 'anulada':
+            qs = qs.filter(anulada=True)
+
+        asignatura_id = self.request.query_params.get('asignatura')
+        if asignatura_id:
+            qs = qs.filter(asignatura_id=asignatura_id)
+
+        periodo_id = self.request.query_params.get('periodo')
+        if periodo_id:
+            qs = qs.filter(periodo_academico_id=periodo_id)
+
+        docente_id = self.request.query_params.get('docente')
+        if docente_id:
+            qs = qs.filter(docentes_asignados__docente_id=docente_id).distinct()
+
+        search = (self.request.query_params.get('search') or '').strip()
+        if search:
+            qs = qs.filter(
+                Q(asignatura__nombre__icontains=search)
+                | Q(asignatura__codigo__icontains=search)
+                | Q(periodo_academico__codigo__icontains=search)
+                | Q(docentes_asignados__docente__usuario__nombres__icontains=search)
+                | Q(docentes_asignados__docente__usuario__apellidos__icontains=search)
+            ).distinct()
+
+        return qs
 
     def perform_create(self, serializer):
-        seccion = serializer.save()
         usuario = self.request.user
-        if not _es_admin(usuario) and hasattr(usuario, 'perfil_docente'):
-            SeccionDocente.objects.get_or_create(
-                seccion=seccion,
-                docente=usuario.perfil_docente,
-                defaults={'es_titular': True},
-            )
+        if not (_es_admin(usuario) or _es_docente(usuario)):
+            raise PermissionDenied('Solo docentes y administradores pueden crear secciones académicas.')
+
+        tiene_docente_enviado = bool(
+            serializer.validated_data.get('docente_id')
+            or serializer.validated_data.get('docentes_ids')
+        )
+
+        if not tiene_docente_enviado:
+            if not _es_admin(usuario) and hasattr(usuario, 'perfil_docente'):
+                seccion = serializer.save()
+                SeccionDocente.objects.get_or_create(
+                    seccion=seccion,
+                    docente=usuario.perfil_docente,
+                    defaults={'es_titular': True},
+                )
+                return
+            raise DRFValidationError({
+                'docente_id': ['Debes asignar un docente titular a la sección de la asignatura.']
+            })
+
+        serializer.save()
 
 
 class SeccionDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -203,8 +265,93 @@ class SeccionDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        qs = Seccion.objects.select_related('asignatura', 'periodo_academico').all()
-        return _filtrar_secciones_por_usuario(qs, self.request.user)
+        return _filtrar_secciones_por_usuario(_base_secciones_queryset(), self.request.user)
+
+    def _verificar_permiso_gestion(self):
+        usuario = self.request.user
+        if not (_es_admin(usuario) or _es_docente(usuario)):
+            raise PermissionDenied('Solo docentes asignados y administradores pueden modificar o eliminar secciones.')
+
+    def perform_update(self, serializer):
+        self._verificar_permiso_gestion()
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        self._verificar_permiso_gestion()
+        instance.delete()
+
+
+class SeccionOcultarView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        if not (_es_admin(request.user) or _es_docente(request.user)):
+            raise PermissionDenied('Solo docentes asignados y administradores pueden cambiar la visibilidad de una sección.')
+
+        qs = _filtrar_secciones_por_usuario(_base_secciones_queryset(), request.user)
+        seccion = get_object_or_404(qs, pk=pk)
+
+        if seccion.anulada:
+            return Response(
+                {'mensaje': 'No puedes mostrar una sección anulada. Reactívala primero.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        es_visible = request.data.get('es_visible')
+        if es_visible is None:
+            seccion.es_visible = not seccion.es_visible
+        else:
+            seccion.es_visible = bool(es_visible) if not isinstance(es_visible, str) else es_visible.lower() in ('true', '1')
+        seccion.save(update_fields=['es_visible'])
+
+        estado_texto = 'visible' if seccion.es_visible else 'oculta'
+        return Response(
+            {
+                'mensaje': f'La sección ahora está {estado_texto} para los estudiantes.',
+                'datos': SeccionSerializer(seccion).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class SeccionAnularView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        if not (_es_admin(request.user) or _es_docente(request.user)):
+            raise PermissionDenied('Solo docentes asignados y administradores pueden anular o reactivar una sección.')
+
+        qs = _filtrar_secciones_por_usuario(_base_secciones_queryset(), request.user)
+        seccion = get_object_or_404(qs, pk=pk)
+
+        anular_param = request.data.get('anulada')
+        if anular_param is None:
+            nuevo_estado = not seccion.anulada
+        else:
+            nuevo_estado = bool(anular_param) if not isinstance(anular_param, str) else anular_param.lower() in ('true', '1')
+
+        if nuevo_estado:
+            seccion.anulada = True
+            seccion.es_visible = False
+            seccion.anulada_en = timezone.now()
+            motivo = (request.data.get('motivo_anulacion') or '').strip()
+            seccion.motivo_anulacion = motivo or seccion.motivo_anulacion or 'Anulada por gestión académica.'
+            mensaje = 'Sección anulada correctamente. Ya no será visible para los estudiantes.'
+        else:
+            seccion.anulada = False
+            seccion.es_visible = True
+            seccion.anulada_en = None
+            seccion.motivo_anulacion = None
+            mensaje = 'Sección reactivada correctamente.'
+
+        seccion.save(update_fields=['anulada', 'es_visible', 'anulada_en', 'motivo_anulacion'])
+        return Response(
+            {
+                'mensaje': mensaje,
+                'datos': SeccionSerializer(seccion).data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 class SeccionDocenteListCreateView(generics.ListCreateAPIView):
@@ -257,9 +404,14 @@ class InscripcionListCreateView(generics.ListCreateAPIView):
         )
         
         # Si el usuario conectado es estudiante, retorna únicamente sus inscripciones
-        if hasattr(usuario, 'perfil_estudiante'):
+        if hasattr(usuario, 'perfil_estudiante') and not _es_admin(usuario):
             return qs.filter(estudiante=usuario.perfil_estudiante).order_by('id')
-            
+
+        if _es_docente(usuario) and not _es_admin(usuario):
+            if hasattr(usuario, 'perfil_docente'):
+                return qs.filter(seccion__docentes_asignados__docente=usuario.perfil_docente).distinct().order_by('id')
+            return qs.none()
+
         # Comportamiento por defecto (ej. para un Administrador)
         return qs.all().order_by('id')
 

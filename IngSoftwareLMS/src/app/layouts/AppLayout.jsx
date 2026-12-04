@@ -15,11 +15,14 @@ import {
 import TopNavbar from '../components/TopNavbar'
 import SidebarNav from '../components/SidebarNav'
 import AppFooter from '../components/AppFooter'
+import { TourProvider } from '../../shared/components/tour/TourProvider'
+import { useTour } from '../../shared/components/tour/tour-context'
 
-export default function AppLayout() {
+function AppLayoutShell() {
   const [menuOpen, setMenuOpen] = useState(false)
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
+  const { restartCurrentPageTour, resetAllTours } = useTour()
 
   useRealtimeNotifications()
   const wsStatus = useNotificationStore((state) => state.wsStatus)
@@ -108,6 +111,7 @@ export default function AppLayout() {
         displayName={displayName}
         menuOpen={menuOpen}
         onLogout={handleLogout}
+        onRestartTour={restartCurrentPageTour}
         onToggleMenu={() => setMenuOpen((open) => !open)}
         roleLabel={roleLabel}
         unreadCount={unreadCount}
@@ -119,6 +123,7 @@ export default function AppLayout() {
         menuOpen={menuOpen}
         navItems={navItems}
         onCloseMenu={() => setMenuOpen(false)}
+        onResetAllTours={resetAllTours}
         roleLabel={roleLabel}
         wsStatus={wsStatus}
       />
@@ -130,5 +135,13 @@ export default function AppLayout() {
         <AppFooter roleLabel={roleLabel} />
       </div>
     </div>
+  )
+}
+
+export default function AppLayout() {
+  return (
+    <TourProvider>
+      <AppLayoutShell />
+    </TourProvider>
   )
 }

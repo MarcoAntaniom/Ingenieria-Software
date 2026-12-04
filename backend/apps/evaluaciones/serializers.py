@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import serializers
 from apps.archivos.services import obtener_url_archivo
 from .models import (
@@ -56,6 +57,7 @@ class TareaSerializer(serializers.ModelSerializer):
     seccion_info = serializers.SerializerMethodField()
     rubrica_detalle = RubricaSerializer(source='rubrica', read_only=True)
     fecha_limite = serializers.DateTimeField(required=False, allow_null=True)
+    estado_tarea = serializers.SerializerMethodField()
 
     class Meta:
         model = Tarea
@@ -72,9 +74,27 @@ class TareaSerializer(serializers.ModelSerializer):
             'puntaje_maximo',
             'permitir_entregas_tardias',
             'es_visible',
+            'anulada',
+            'motivo_anulacion',
+            'anulada_en',
+            'estado_tarea',
             'creado_en',
         ]
-        read_only_fields = ['id', 'seccion_info', 'rubrica_detalle', 'creado_en']
+        read_only_fields = [
+            'id',
+            'seccion_info',
+            'rubrica_detalle',
+            'anulada_en',
+            'estado_tarea',
+            'creado_en',
+        ]
+
+    def get_estado_tarea(self, obj):
+        if obj.anulada:
+            return 'ANULADA'
+        if not obj.es_visible:
+            return 'OCULTA'
+        return 'ACTIVA'
 
     def get_seccion_info(self, obj):
         if not obj.seccion_id:
@@ -99,20 +119,51 @@ class TareaSerializer(serializers.ModelSerializer):
         return super().to_internal_value(data)
 
     def validate(self, data):
-        from django.utils import timezone
-
-        fecha_apertura = data.get('fecha_apertura')
-        fecha_limite = data.get('fecha_limite')
+        fecha_apertura = data.get(
+            'fecha_apertura',
+            self.instance.fecha_apertura if self.instance else None,
+        )
+        fecha_limite_enviada = 'fecha_limite' in data
+        fecha_limite = data.get(
+            'fecha_limite',
+            self.instance.fecha_limite if self.instance else None,
+        )
 
         if fecha_apertura and fecha_limite and fecha_limite <= fecha_apertura:
             raise serializers.ValidationError({
                 "fecha_limite": "La fecha de término debe ser posterior a la fecha de apertura."
             })
-        if fecha_limite and fecha_limite <= timezone.now():
+
+        # Al crear o al modificar explícitamente la fecha límite, exigir que sea futura
+        es_creacion = self.instance is None
+        cambio_fecha_limite = (
+            fecha_limite_enviada
+            and self.instance is not None
+            and fecha_limite != self.instance.fecha_limite
+        )
+        if fecha_limite and (es_creacion or cambio_fecha_limite) and fecha_limite <= timezone.now():
             raise serializers.ValidationError({
                 "fecha_limite": "La fecha de término no puede ser una fecha pasada."
             })
         return data
+
+    def create(self, validated_data):
+        if validated_data.get('anulada'):
+            validated_data['es_visible'] = False
+            validated_data['anulada_en'] = timezone.now()
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        if 'anulada' in validated_data:
+            if validated_data['anulada']:
+                validated_data['es_visible'] = False
+                if not instance.anulada_en:
+                    validated_data['anulada_en'] = timezone.now()
+            else:
+                validated_data['anulada_en'] = None
+                if 'motivo_anulacion' not in validated_data:
+                    validated_data['motivo_anulacion'] = None
+        return super().update(instance, validated_data)
 
 
 class EntregaTareaEvaluacionSerializer(serializers.ModelSerializer):
