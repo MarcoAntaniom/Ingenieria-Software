@@ -165,6 +165,8 @@ REST_FRAMEWORK = {
     'PAGE_SIZE': 20,
     # Generador de esquema OpenAPI
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    # Manejador personalizado para mensajes de error claros en español
+    'EXCEPTION_HANDLER': 'config.exception_handler.custom_exception_handler',
 }
 
 SIMPLE_JWT = {
@@ -215,6 +217,7 @@ WEBSOCKET_ALLOWED_ORIGINS = env.list(
 )
 
 CORS_ALLOW_CREDENTIALS = True
+CORS_EXPOSE_HEADERS = ['Content-Disposition']
 
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/

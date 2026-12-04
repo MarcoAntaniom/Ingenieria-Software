@@ -14,8 +14,19 @@ export async function fetchRoles() {
   return unwrapListResponse(data).items
 }
 
-export async function fetchUsuarios() {
-  const { data } = await api.get('usuarios/read/')
+export async function fetchUsuarios(filters = {}) {
+  const safeFilters =
+    filters && typeof filters === 'object' && !('queryKey' in filters)
+      ? filters
+      : {}
+  const params = {}
+  if (safeFilters.search) params.search = safeFilters.search
+  if (safeFilters.rol) params.rol = safeFilters.rol
+  if (safeFilters.activo !== undefined && safeFilters.activo !== '') {
+    params.activo = safeFilters.activo
+  }
+  if (safeFilters.perfil) params.perfil = safeFilters.perfil
+  const { data } = await api.get('usuarios/read/', { params })
   return unwrapListResponse(data).items
 }
 

@@ -1,4 +1,5 @@
 from django.db import models
+from .validators import validar_rut_chileno
 
 # Modelos de usuarios.
 
@@ -18,7 +19,7 @@ class Roles(models.Model):
 
 class Usuarios(models.Model):
     # Tabla usuarios
-    rut = models.CharField(max_length=12, unique=True)
+    rut = models.CharField(max_length=12, unique=True, validators=[validar_rut_chileno])
     nombres = models.CharField(max_length=70)
     apellidos = models.CharField(max_length=70)
     correo_institucional = models.EmailField(max_length=100, unique=True)

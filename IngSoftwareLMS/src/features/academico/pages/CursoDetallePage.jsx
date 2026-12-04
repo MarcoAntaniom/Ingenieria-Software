@@ -27,6 +27,7 @@ import SectionAnnouncementsTab from '../components/SectionAnnouncementsTab'
 import SectionForumsTab from '../components/SectionForumsTab'
 import SectionTasksTab from '../components/SectionTasksTab'
 import SectionMaterialsTab from '../components/SectionMaterialsTab'
+import ExportGradesButton from '../../evaluaciones/components/ExportGradesButton'
 
 export default function CursoDetallePage() {
   const { seccionId } = useParams()
@@ -140,20 +141,58 @@ export default function CursoDetallePage() {
         eyebrow={`${course.code} · Sección ${course.section}`}
         title={course.title}
         badge={course.period}
-        description={`Carrera: ${course.careerName}`}
+        description={`Carrera: ${course.careerName} · Docente: ${course.teacher}`}
         actions={
-          <Link
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-bold text-ink hover:bg-subtle"
-            to="/cursos"
-          >
-            <span className="material-symbols-outlined text-base">arrow_back</span>
-            Volver a cursos
-          </Link>
+          <>
+            <ExportGradesButton
+              dataTour="section-export-grades"
+              label={
+                isStudent
+                  ? 'Exportar mis notas'
+                  : 'Exportar notas de alumnos'
+              }
+              seccionId={numericSeccionId}
+              subtitle={
+                isStudent
+                  ? `Notas de ${course.code} · Sec. ${course.section}`
+                  : `Notas de todos los alumnos · Sec. ${course.section}`
+              }
+            />
+            <Link
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-bold text-ink hover:bg-subtle"
+              to="/cursos"
+            >
+              <span className="material-symbols-outlined text-base">arrow_back</span>
+              Volver a cursos
+            </Link>
+          </>
         }
       />
 
       <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-6 px-6 py-6 lg:px-10">
-        <div className="flex flex-wrap gap-2 rounded-xl border border-line bg-card p-2 shadow-xs">
+        {(course.anulada || !course.esVisible) && (
+          <div
+            className={`flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-semibold ${
+              course.anulada
+                ? 'border-rose-300 bg-rose-50 text-rose-900'
+                : 'border-amber-300 bg-amber-50 text-amber-950'
+            }`}
+          >
+            <span className="material-symbols-outlined text-lg" aria-hidden="true">
+              {course.anulada ? 'block' : 'visibility_off'}
+            </span>
+            <span>
+              {course.anulada
+                ? `Esta sección se encuentra ANULADA${course.motivoAnulacion ? ` (${course.motivoAnulacion})` : ''}. Los estudiantes no pueden visualizarla.`
+                : 'Esta sección se encuentra OCULTA para los estudiantes.'}
+            </span>
+          </div>
+        )}
+
+        <div
+          className="flex flex-wrap gap-2 rounded-xl border border-line bg-card p-2 shadow-xs"
+          data-tour="section-tabs"
+        >
           {[
             {
               id: 'tareas',
@@ -194,55 +233,57 @@ export default function CursoDetallePage() {
           ))}
         </div>
 
-        {activeTab === 'tareas' && (
-          <SectionTasksTab
-            canManageSection={canManageSection}
-            isLoadingTasks={tareasQuery.isLoading}
-            isStudent={isStudent}
-            key={numericSeccionId}
-            seccionId={numericSeccionId}
-            tasks={sectionTareas}
-          />
-        )}
+        <div data-tour="section-content">
+          {activeTab === 'tareas' && (
+            <SectionTasksTab
+              canManageSection={canManageSection}
+              isLoadingTasks={tareasQuery.isLoading}
+              isStudent={isStudent}
+              key={numericSeccionId}
+              seccionId={numericSeccionId}
+              tasks={sectionTareas}
+            />
+          )}
 
-        {activeTab === 'materiales' && (
-          <SectionMaterialsTab
-            canManageSection={canManageSection}
-            isDeleting={deleteMaterialMutation.isPending}
-            isLoading={materialesQuery.isLoading}
-            materials={sectionMateriales}
-            onDeleteMaterial={(id) => deleteMaterialMutation.mutate(id)}
-            seccionId={numericSeccionId}
-          />
-        )}
+          {activeTab === 'materiales' && (
+            <SectionMaterialsTab
+              canManageSection={canManageSection}
+              isDeleting={deleteMaterialMutation.isPending}
+              isLoading={materialesQuery.isLoading}
+              materials={sectionMateriales}
+              onDeleteMaterial={(id) => deleteMaterialMutation.mutate(id)}
+              seccionId={numericSeccionId}
+            />
+          )}
 
-        {activeTab === 'anuncios' && (
-          <SectionAnnouncementsTab
-            announcements={sectionAnuncios}
-            canManageSection={canManageSection}
-            isPending={createAnuncioMutation.isPending}
-            onCreateAnnouncement={(payload, resetForm) =>
-              createAnuncioMutation.mutate(
-                { ...payload, seccion: numericSeccionId },
-                { onSuccess: resetForm },
-              )
-            }
-          />
-        )}
+          {activeTab === 'anuncios' && (
+            <SectionAnnouncementsTab
+              announcements={sectionAnuncios}
+              canManageSection={canManageSection}
+              isPending={createAnuncioMutation.isPending}
+              onCreateAnnouncement={(payload, resetForm) =>
+                createAnuncioMutation.mutate(
+                  { ...payload, seccion: numericSeccionId },
+                  { onSuccess: resetForm },
+                )
+              }
+            />
+          )}
 
-        {activeTab === 'foros' && (
-          <SectionForumsTab
-            canManageSection={canManageSection}
-            forums={sectionForos}
-            isPending={createForoMutation.isPending}
-            onCreateForum={(payload, resetForm) =>
-              createForoMutation.mutate(
-                { ...payload, seccion: numericSeccionId },
-                { onSuccess: resetForm },
-              )
-            }
-          />
-        )}
+          {activeTab === 'foros' && (
+            <SectionForumsTab
+              canManageSection={canManageSection}
+              forums={sectionForos}
+              isPending={createForoMutation.isPending}
+              onCreateForum={(payload, resetForm) =>
+                createForoMutation.mutate(
+                  { ...payload, seccion: numericSeccionId },
+                  { onSuccess: resetForm },
+                )
+              }
+            />
+          )}
+        </div>
       </div>
     </div>
   )

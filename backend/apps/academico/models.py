@@ -74,6 +74,10 @@ class Seccion(models.Model):
     asignatura = models.ForeignKey(Asignatura, on_delete=models.RESTRICT, related_name='secciones')
     periodo_academico = models.ForeignKey(PeriodoAcademico, on_delete=models.RESTRICT, related_name='secciones')
     numero_seccion = models.IntegerField()
+    es_visible = models.BooleanField(default=True)
+    anulada = models.BooleanField(default=False)
+    motivo_anulacion = models.TextField(blank=True, null=True, default=None)
+    anulada_en = models.DateTimeField(blank=True, null=True, default=None)
 
     class Meta:
         db_table = 'secciones'

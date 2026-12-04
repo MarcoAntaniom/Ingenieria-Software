@@ -14,11 +14,17 @@ export default function TareasList({
   tasks,
   entregas = [],
   isStudent = false,
+  canManage = false,
   isLoading,
   selectedTaskId,
   onSelectTask,
   onSubmitDelivery,
   isSubmittingDelivery,
+  onEditTask,
+  onToggleVisibilityTask,
+  onToggleAnnulTask,
+  onDeleteTask,
+  isMutatingTask = false,
 }) {
   const [comentario, setComentario] = useState('')
   const [uploadedFiles, setUploadedFiles] = useState([])
@@ -138,13 +144,19 @@ export default function TareasList({
           )
           const isLateAllowedAndPast = isTaskPastDeadlineWithLateAllowed(task)
           const isLateExpired = isTaskLateWindowExpired(task)
+          const isAnnulled = Boolean(task.anulada)
+          const isHidden = !task.es_visible && !isAnnulled
 
           return (
             <div
               className={`rounded-xl border p-4 shadow-xs transition ${
-                selectedTaskId === task.id
-                  ? 'border-primary bg-primary/5'
-                  : 'border-line bg-card'
+                isAnnulled
+                  ? 'border-rose-300 bg-rose-50/40'
+                  : isHidden
+                    ? 'border-amber-300 bg-amber-50/30'
+                    : selectedTaskId === task.id
+                      ? 'border-primary bg-primary/5'
+                      : 'border-line bg-card'
               }`}
               key={task.id}
             >
@@ -155,6 +167,20 @@ export default function TareasList({
                       ? `${task.seccion_info.codigo_asignatura} · Sec. ${task.seccion_info.numero_seccion}`
                       : `Sección #${task.seccion}`}
                   </span>
+
+                  {isAnnulled && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white">
+                      <span className="material-symbols-outlined text-xs">block</span>
+                      ANULADA
+                    </span>
+                  )}
+
+                  {isHidden && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-200 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-950">
+                      <span className="material-symbols-outlined text-xs">visibility_off</span>
+                      Oculta para estudiantes
+                    </span>
+                  )}
 
                   {task.fecha_limite ? (
                     <span
@@ -235,6 +261,12 @@ export default function TareasList({
               <h3 className="mt-2 text-sm font-bold text-ink">{task.titulo}</h3>
               <p className="mt-1 text-xs text-muted">{task.instrucciones}</p>
 
+              {isAnnulled && task.motivo_anulacion && (
+                <p className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] text-rose-900">
+                  <strong>Motivo de anulación:</strong> {task.motivo_anulacion}
+                </p>
+              )}
+
               {isStudent && isLockedBySent && existingDelivery?.comprobante && (
                 <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-[11px] text-emerald-950">
                   <span>
@@ -287,49 +319,118 @@ export default function TareasList({
                     : 'Sin fecha de término'}
                 </span>
                 <div className="flex flex-wrap gap-2">
-                  {isLockedBySent ? (
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
-                      <span
-                        aria-hidden="true"
-                        className="material-symbols-outlined text-sm"
-                      >
-                        lock
-                      </span>
-                      Entrega enviada — No admite cambios
-                    </span>
-                  ) : isClosedByDeadline ? (
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-900">
-                      <span
-                        aria-hidden="true"
-                        className="material-symbols-outlined text-sm"
-                      >
-                        block
-                      </span>
-                      {isLateExpired
-                        ? 'Tiempo tardío de 1h vencido — Entrega bloqueada'
-                        : 'Tiempo de subida vencido — No se permite entregar nada'}
-                    </span>
-                  ) : (
-                    <button
-                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1 text-xs font-bold text-ink hover:bg-subtle"
-                      onClick={() =>
-                        handleOpenDeliveryForm(task, existingDelivery)
-                      }
-                      type="button"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="material-symbols-outlined text-sm"
-                      >
-                        {isDraft || isReopened ? 'edit_note' : 'upload_file'}
-                      </span>
-                      {isReopened
-                        ? 'Subir nuevo intento (Reabierta)'
-                        : isDraft
-                          ? 'Continuar borrador / Enviar'
-                          : 'Preparar entrega'}
-                    </button>
+                  {canManage && (
+                    <>
+                      {onEditTask && (
+                        <button
+                          className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-bold text-ink hover:bg-subtle disabled:opacity-50"
+                          disabled={isMutatingTask}
+                          onClick={() => onEditTask(task)}
+                          type="button"
+                        >
+                          <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                            edit
+                          </span>
+                          Editar
+                        </button>
+                      )}
+                      {onToggleVisibilityTask && !isAnnulled && (
+                        <button
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+                          disabled={isMutatingTask}
+                          onClick={() => onToggleVisibilityTask(task)}
+                          type="button"
+                        >
+                          <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                            {task.es_visible ? 'visibility_off' : 'visibility'}
+                          </span>
+                          {task.es_visible ? 'Ocultar' : 'Mostrar'}
+                        </button>
+                      )}
+                      {onToggleAnnulTask && (
+                        <button
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold disabled:opacity-50 ${
+                            isAnnulled
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                              : 'border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100'
+                          }`}
+                          disabled={isMutatingTask}
+                          onClick={() => onToggleAnnulTask(task)}
+                          type="button"
+                        >
+                          <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                            {isAnnulled ? 'restore' : 'block'}
+                          </span>
+                          {isAnnulled ? 'Reactivar' : 'Anular'}
+                        </button>
+                      )}
+                      {onDeleteTask && (
+                        <button
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                          disabled={isMutatingTask}
+                          onClick={() => onDeleteTask(task)}
+                          type="button"
+                        >
+                          <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                            delete
+                          </span>
+                          Eliminar
+                        </button>
+                      )}
+                    </>
                   )}
+
+                  {isStudent &&
+                    (isAnnulled ? (
+                      <span className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-900">
+                        <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                          block
+                        </span>
+                        Tarea anulada
+                      </span>
+                    ) : isLockedBySent ? (
+                      <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
+                        <span
+                          aria-hidden="true"
+                          className="material-symbols-outlined text-sm"
+                        >
+                          lock
+                        </span>
+                        Entrega enviada — No admite cambios
+                      </span>
+                    ) : isClosedByDeadline ? (
+                      <span className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-900">
+                        <span
+                          aria-hidden="true"
+                          className="material-symbols-outlined text-sm"
+                        >
+                          block
+                        </span>
+                        {isLateExpired
+                          ? 'Tiempo tardío de 1h vencido — Entrega bloqueada'
+                          : 'Tiempo de subida vencido — No se permite entregar nada'}
+                      </span>
+                    ) : (
+                      <button
+                        className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1 text-xs font-bold text-ink hover:bg-subtle"
+                        onClick={() =>
+                          handleOpenDeliveryForm(task, existingDelivery)
+                        }
+                        type="button"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="material-symbols-outlined text-sm"
+                        >
+                          {isDraft || isReopened ? 'edit_note' : 'upload_file'}
+                        </span>
+                        {isReopened
+                          ? 'Subir nuevo intento (Reabierta)'
+                          : isDraft
+                            ? 'Continuar borrador / Enviar'
+                            : 'Preparar entrega'}
+                      </button>
+                    ))}
 
                   {!isStudent && onSelectTask && (
                     <button

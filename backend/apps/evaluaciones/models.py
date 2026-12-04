@@ -61,6 +61,9 @@ class Tarea(models.Model):
     puntaje_maximo = models.DecimalField(max_digits=5, decimal_places=2)
     permitir_entregas_tardias = models.BooleanField(default=False)
     es_visible = models.BooleanField(default=True)
+    anulada = models.BooleanField(default=False)
+    motivo_anulacion = models.TextField(blank=True, null=True, default=None)
+    anulada_en = models.DateTimeField(blank=True, null=True, default=None)
     creado_en = models.DateTimeField(auto_now_add=True)
 
     class Meta:

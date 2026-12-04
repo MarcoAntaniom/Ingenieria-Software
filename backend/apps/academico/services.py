@@ -56,7 +56,9 @@ def obtener_secciones_usuario_ids(usuario):
     if hasattr(usuario, 'perfil_estudiante'):
         return list(
             Inscripcion.objects.filter(
-                estudiante=usuario.perfil_estudiante
+                estudiante=usuario.perfil_estudiante,
+                seccion__es_visible=True,
+                seccion__anulada=False,
             ).values_list('seccion_id', flat=True)
         )
     return []

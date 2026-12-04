@@ -1,34 +1,12 @@
 import axios from 'axios'
 import api from './api'
+import { formatApiError } from '../shared/lib/errorMessages'
 import {
   clearSession,
   getAccessToken,
   getRefreshToken,
   saveSession,
 } from './session'
-
-function getServerErrorMessage(data) {
-  if (typeof data === 'string') return data
-  if (!data || typeof data !== 'object') return null
-
-  const errorData = data.error
-  const message =
-    data.detail ||
-    data.message ||
-    data.non_field_errors?.[0] ||
-    errorData?.detail ||
-    errorData?.non_field_errors?.[0] ||
-    (errorData && typeof errorData === 'object'
-      ? Object.values(errorData)
-          .flat()
-          .find((value) => typeof value === 'string')
-      : null) ||
-    Object.values(data)
-      .flat()
-      .find((value) => typeof value === 'string')
-
-  return typeof message === 'string' ? message : null
-}
 
 export async function loginWithCredentials(email, password) {
   try {
@@ -67,21 +45,11 @@ export async function loginWithCredentials(email, password) {
     }
 
     if (axios.isAxiosError(error)) {
-      const serverMessage = getServerErrorMessage(error.response?.data)
-      if (serverMessage) {
-        throw new Error(serverMessage, { cause: error })
-      }
-      if (!error.response) {
-        throw new Error(
-          'No se pudo conectar con el servidor. Verifica que el backend esté activo.',
-          { cause: error },
-        )
-      }
-      if (error.response.status >= 500) {
-        throw new Error('El servidor tuvo un problema. Inténtalo más tarde.', {
-          cause: error,
-        })
-      }
+      const clearMessage = formatApiError(
+        error,
+        'No se pudo iniciar sesión. Verifica tu correo institucional y contraseña.',
+      )
+      throw new Error(clearMessage, { cause: error })
     }
 
     throw new Error('No se pudo iniciar sesión. Inténtalo de nuevo.', {

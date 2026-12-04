@@ -36,6 +36,7 @@ export const queryKeys = {
   evaluaciones: {
     tareas: (filters = {}) => ['evaluaciones', 'tareas', filters],
     entregas: (filters = {}) => ['evaluaciones', 'entregas', filters],
+    seguimiento: (filters = {}) => ['evaluaciones', 'seguimiento', filters],
   },
   archivos: {
     all: ['archivos'],

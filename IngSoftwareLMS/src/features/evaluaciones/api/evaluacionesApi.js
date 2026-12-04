@@ -1,4 +1,5 @@
 import api from '../../../services/api'
+import { extractBlobApiError } from '../../../shared/lib/errorMessages'
 import {
   unwrapEntityResponse,
   unwrapListResponse,
@@ -43,6 +44,14 @@ export function isTaskLateWindowExpired(task) {
 export async function fetchEvaluacionTareas(filters = {}) {
   const params = {}
   if (filters.seccion) params.seccion = filters.seccion
+  if (filters.visibilidad && filters.visibilidad !== 'todas') {
+    params.visibilidad = filters.visibilidad
+  }
+  if (filters.estado_entrega && filters.estado_entrega !== 'todas') {
+    params.estado_entrega = filters.estado_entrega
+  }
+  if (filters.search) params.search = filters.search
+
   const { data } = await api.get('evaluaciones/tareas/', { params })
   const items = unwrapListResponse(data).items
   if (filters.seccion) {
@@ -56,6 +65,88 @@ export async function fetchEvaluacionTareas(filters = {}) {
 export async function createEvaluacionTarea(payload) {
   const { data } = await api.post('evaluaciones/create/', payload)
   return data?.tarea || unwrapEntityResponse(data)
+}
+
+export async function updateEvaluacionTarea(id, payload) {
+  const { data } = await api.patch(`evaluaciones/tareas/${id}/`, payload)
+  return unwrapEntityResponse(data)
+}
+
+export async function toggleOcultarTarea(id, esVisible) {
+  const payload = typeof esVisible === 'boolean' ? { es_visible: esVisible } : {}
+  const { data } = await api.post(`evaluaciones/tareas/${id}/ocultar/`, payload)
+  return unwrapEntityResponse(data)
+}
+
+export async function toggleAnularTarea(id, payload = {}) {
+  const { data } = await api.post(`evaluaciones/tareas/${id}/anular/`, payload)
+  return unwrapEntityResponse(data)
+}
+
+export async function deleteEvaluacionTarea(id) {
+  const { data } = await api.delete(`evaluaciones/tareas/${id}/`)
+  return data
+}
+
+export async function fetchSeguimientoEntregas(filters = {}) {
+  const params = {}
+  if (filters.seccion) params.seccion = filters.seccion
+  if (filters.tarea) params.tarea = filters.tarea
+  if (filters.estado_entrega && filters.estado_entrega !== 'todas') {
+    params.estado_entrega = filters.estado_entrega
+  }
+  if (filters.search) params.search = filters.search
+  const { data } = await api.get('evaluaciones/seguimiento-entregas/', { params })
+  return {
+    items: Array.isArray(data?.datos) ? data.datos : [],
+    resumen: data?.resumen || {
+      total: 0,
+      entregadas: 0,
+      no_entregadas: 0,
+      borradores: 0,
+      sin_entrega: 0,
+      calificadas: 0,
+      tardias: 0,
+    },
+    totalFiltrado: data?.total_filtrado ?? 0,
+  }
+}
+
+export async function exportarNotas({ formato = 'csv', seccion = null } = {}) {
+  const params = { formato }
+  if (seccion) params.seccion = seccion
+
+  try {
+    const response = await api.get('evaluaciones/exportar-notas/', {
+      params,
+      responseType: 'blob',
+    })
+
+    const disposition = response.headers?.['content-disposition'] || ''
+    const match = disposition.match(/filename="?([^";]+)"?/i)
+    const ext = formato === 'xlsx' ? 'xlsx' : 'csv'
+    const fallbackName = seccion
+      ? `notas_seccion_${seccion}.${ext}`
+      : `notas_todas_las_secciones.${ext}`
+    const fileName = match?.[1] || fallbackName
+
+    const blobUrl = window.URL.createObjectURL(response.data)
+    const link = document.createElement('a')
+    link.href = blobUrl
+    link.setAttribute('download', fileName)
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000)
+
+    return fileName
+  } catch (error) {
+    const message = await extractBlobApiError(
+      error,
+      'No se pudo exportar el archivo de notas.',
+    )
+    throw new Error(message, { cause: error })
+  }
 }
 
 export async function fetchRubricas() {

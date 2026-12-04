@@ -1,7 +1,9 @@
+from django.db.models import Q
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, permissions
 from rest_framework_simplejwt.tokens import RefreshToken
+from config.exception_handler import formatear_errores_serializer
 from .models import Roles, Usuarios, PerfilEstudiante, PerfilDocente
 from .serializers import (
     LoginSerializer,
@@ -27,10 +29,11 @@ class LoginView(APIView):
                 status=status.HTTP_200_OK,
             )
 
+        resumen, errores = formatear_errores_serializer(serializer.errors)
         return Response(
             {
-                "mensaje": "Error al iniciar sesión",
-                "error": serializer.errors,
+                "mensaje": resumen or "Credenciales inválidas. Revisa tu correo y contraseña.",
+                "error": errores,
             },
             status=status.HTTP_400_BAD_REQUEST,
         )
@@ -113,11 +116,52 @@ class UsuarioView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        usuarios = Usuarios.objects.select_related('rol').all().order_by('id')
+        usuarios = Usuarios.objects.select_related(
+            'rol', 'perfil_estudiante', 'perfil_docente'
+        ).all().order_by('id')
+
+        search = (request.query_params.get('search') or request.query_params.get('q') or '').strip()
+        if search:
+            search_sin_puntos = search.replace('.', '')
+            usuarios = usuarios.filter(
+                Q(nombres__icontains=search)
+                | Q(apellidos__icontains=search)
+                | Q(rut__icontains=search)
+                | Q(rut__icontains=search_sin_puntos)
+                | Q(correo_institucional__icontains=search)
+            )
+
+        rol_param = (request.query_params.get('rol') or '').strip()
+        if rol_param:
+            if rol_param.isdigit():
+                usuarios = usuarios.filter(rol_id=int(rol_param))
+            else:
+                usuarios = usuarios.filter(
+                    Q(rol__codigo__iexact=rol_param) | Q(rol__nombre__icontains=rol_param)
+                )
+
+        activo_param = (request.query_params.get('activo') or '').strip().lower()
+        if activo_param in ('true', '1', 'activo', 'si'):
+            usuarios = usuarios.filter(activo=True)
+        elif activo_param in ('false', '0', 'inactivo', 'no'):
+            usuarios = usuarios.filter(activo=False)
+
+        perfil_param = (request.query_params.get('perfil') or '').strip().lower()
+        if perfil_param == 'estudiante':
+            usuarios = usuarios.filter(perfil_estudiante__isnull=False)
+        elif perfil_param == 'docente':
+            usuarios = usuarios.filter(perfil_docente__isnull=False)
+        elif perfil_param == 'sin_perfil':
+            usuarios = usuarios.filter(
+                perfil_estudiante__isnull=True,
+                perfil_docente__isnull=True,
+            )
+
         serializer = UsuarioSerializer(usuarios, many=True)
         return Response(
             {
                 "mensaje": "Datos enviados correctamente",
+                "total": usuarios.count(),
                 "datos": serializer.data,
             },
             status=status.HTTP_200_OK,
@@ -136,10 +180,13 @@ class UsuarioView(APIView):
                 status=status.HTTP_201_CREATED,
             )
 
+        resumen, errores = formatear_errores_serializer(
+            serializer.errors, prefijo="No se pudo crear el usuario"
+        )
         return Response(
             {
-                "mensaje": "Error al crear el usuario",
-                "error": serializer.errors,
+                "mensaje": resumen,
+                "error": errores,
             },
             status=status.HTTP_400_BAD_REQUEST,
         )
@@ -149,7 +196,7 @@ class UsuarioView(APIView):
             usuario = Usuarios.objects.get(pk=pk)
         except Usuarios.DoesNotExist:
             return Response(
-                {"mensaje": "El usuario no existe"},
+                {"mensaje": "El usuario solicitado no existe."},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -169,10 +216,13 @@ class UsuarioView(APIView):
                 status=status.HTTP_200_OK,
             )
 
+        resumen, errores = formatear_errores_serializer(
+            serializer.errors, prefijo="No se pudo actualizar el usuario"
+        )
         return Response(
             {
-                "mensaje": "Error al actualizar el usuario",
-                "error": serializer.errors,
+                "mensaje": resumen,
+                "error": errores,
             },
             status=status.HTTP_400_BAD_REQUEST,
         )
@@ -212,10 +262,13 @@ class PerfilEstudianteView(APIView):
                 status=status.HTTP_201_CREATED,
             )
 
+        resumen, errores = formatear_errores_serializer(
+            serializer.errors, prefijo="No se pudo crear el perfil de estudiante"
+        )
         return Response(
             {
-                "mensaje": "Error al crear el perfil del estudiante",
-                "error": serializer.errors,
+                "mensaje": resumen,
+                "error": errores,
             },
             status=status.HTTP_400_BAD_REQUEST,
         )
@@ -255,10 +308,13 @@ class PerfilDocenteView(APIView):
                 status=status.HTTP_201_CREATED,
             )
 
+        resumen, errores = formatear_errores_serializer(
+            serializer.errors, prefijo="No se pudo crear el perfil docente"
+        )
         return Response(
             {
-                "mensaje": "Error al crear el perfil del docente",
-                "error": serializer.errors,
+                "mensaje": resumen,
+                "error": errores,
             },
             status=status.HTTP_400_BAD_REQUEST,
         )

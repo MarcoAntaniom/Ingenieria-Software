@@ -1,18 +1,57 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
+import { formatRutWithDots, validateRut } from '../../../shared/lib/rut'
 
 export default function CreateUserForm({ roles, onCreateUser, isPending }) {
   const [rut, setRut] = useState('')
+  const [rutTouched, setRutTouched] = useState(false)
   const [nombres, setNombres] = useState('')
   const [apellidos, setApellidos] = useState('')
   const [correo, setCorreo] = useState('')
   const [password, setPassword] = useState('')
   const [rolId, setRolId] = useState('')
 
+  const rutCheck = validateRut(rut)
+  const showRutError = rutTouched && !rutCheck.valid
+  const showRutValid = rutTouched && rutCheck.valid
+
+  function handleRutChange(rawValue) {
+    // Permitir escritura fluida limitando caracteres fuera del formato de RUT
+    const filtered = rawValue.replace(/[^0-9kK.\-\s]/g, '').slice(0, 14)
+    setRut(filtered)
+    if (!rutTouched && filtered.length >= 9) {
+      setRutTouched(true)
+    }
+  }
+
+  function handleRutBlur() {
+    setRutTouched(true)
+    if (rut.trim()) {
+      const check = validateRut(rut)
+      if (check.valid) {
+        setRut(check.formatted)
+      } else {
+        const cleaned = rut.replace(/[^0-9kK]/g, '')
+        if (cleaned.length >= 2) {
+          setRut(formatRutWithDots(cleaned))
+        }
+      }
+    }
+  }
+
   function handleSubmit(event) {
     event.preventDefault()
+    setRutTouched(true)
+
+    const validation = validateRut(rut)
+    if (!validation.valid) {
+      toast.error(validation.error)
+      return
+    }
+
     onCreateUser(
       {
-        rut: rut.trim(),
+        rut: validation.normalized,
         nombres: nombres.trim(),
         apellidos: apellidos.trim(),
         correo_institucional: correo.trim(),
@@ -22,6 +61,7 @@ export default function CreateUserForm({ roles, onCreateUser, isPending }) {
       },
       () => {
         setRut('')
+        setRutTouched(false)
         setNombres('')
         setApellidos('')
         setCorreo('')
@@ -36,13 +76,44 @@ export default function CreateUserForm({ roles, onCreateUser, isPending }) {
       onSubmit={handleSubmit}
     >
       <h3 className="text-sm font-extrabold text-ink">Registrar Usuario</h3>
-      <input
-        className="w-full rounded-lg border border-line bg-subtle px-3 py-2 text-xs"
-        onChange={(e) => setRut(e.target.value)}
-        placeholder="RUT (ej. 12345678-9)"
-        required
-        value={rut}
-      />
+
+      <div>
+        <input
+          aria-describedby="create-user-rut-feedback"
+          aria-invalid={showRutError}
+          className={`w-full rounded-lg border bg-subtle px-3 py-2 text-xs transition ${
+            showRutError
+              ? 'border-rose-400 focus:border-rose-500'
+              : showRutValid
+                ? 'border-emerald-400 focus:border-emerald-500'
+                : 'border-line'
+          }`}
+          onBlur={handleRutBlur}
+          onChange={(e) => handleRutChange(e.target.value)}
+          placeholder="RUT chileno (ej. 12.345.678-5)"
+          required
+          value={rut}
+        />
+        <div className="mt-1 min-h-4" id="create-user-rut-feedback">
+          {showRutError ? (
+            <p className="text-[11px] font-semibold text-rose-700" role="alert">
+              {rutCheck.error}
+            </p>
+          ) : showRutValid ? (
+            <p className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+              <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                check_circle
+              </span>
+              RUT válido ({rutCheck.formatted})
+            </p>
+          ) : (
+            <p className="text-[11px] text-muted">
+              Se valida formato y dígito verificador (Módulo 11).
+            </p>
+          )}
+        </div>
+      </div>
+
       <input
         className="w-full rounded-lg border border-line bg-subtle px-3 py-2 text-xs"
         onChange={(e) => setNombres(e.target.value)}
@@ -104,8 +175,8 @@ export default function CreateUserForm({ roles, onCreateUser, isPending }) {
         )}
       </div>
       <button
-        className="w-full rounded-xl bg-primary py-2.5 text-xs font-bold text-white"
-        disabled={isPending}
+        className="w-full rounded-xl bg-primary py-2.5 text-xs font-bold text-white disabled:opacity-50"
+        disabled={isPending || showRutError}
         type="submit"
       >
         {isPending ? 'Creando...' : 'Crear usuario'}

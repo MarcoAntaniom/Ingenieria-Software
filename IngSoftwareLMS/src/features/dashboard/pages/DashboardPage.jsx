@@ -186,7 +186,7 @@ export default function DashboardPage() {
         />
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-          <div className="xl:col-span-8">
+          <div className="xl:col-span-8" data-tour="dashboard-courses">
             {seccionesQuery.isLoading ? (
               <LoadingState label="Cargando tus secciones académicas..." />
             ) : seccionesQuery.isError ? (
@@ -229,7 +229,14 @@ export default function DashboardPage() {
             )}
           </div>
 
-          <aside className="space-y-4 xl:col-span-4">
+          <aside
+            className="space-y-4 xl:col-span-4"
+            data-tour={
+              isStudent
+                ? 'dashboard-student-aside'
+                : 'dashboard-teacher-analytics'
+            }
+          >
             {isStudent ? (
               <>
                 <div className="rounded-xl border border-line bg-card p-5 shadow-xs">
